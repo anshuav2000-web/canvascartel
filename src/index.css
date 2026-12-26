@@ -1,4 +1,4 @@
-/* Fonts loaded with display=swap for non-render-blocking */
+﻿/* Fonts loaded with display=swap for non-render-blocking */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
 @tailwind base;
@@ -89,7 +89,7 @@
   ::-webkit-scrollbar-thumb { background: hsl(var(--primary) / 0.5); border-radius: 4px; }
   ::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary)); }
 
-  /* Keyboard focus states — WCAG AA compliant */
+  /* Keyboard focus states â€” WCAG AA compliant */
   :focus-visible {
     outline: 2px solid hsl(var(--primary));
     outline-offset: 2px;
@@ -113,10 +113,10 @@
 }
 
 /* ----------------------------------------------------------------------------
- * 2. DESIGN TOKENS — Dark premium theme with one bold accent
+ * 2. DESIGN TOKENS â€” Dark premium theme with one bold accent
  * ------------------------------------------------------------------------- */
 @layer utilities {
-  /* ── Glass ── */
+  /* â”€â”€ Glass â”€â”€ */
   .glass {
     background: hsl(var(--glass-bg) / <alpha-value>);
     backdrop-filter: blur(16px);
@@ -127,7 +127,7 @@
   .glass-light { --glass-bg: hsl(var(--background)); --glass-border: hsl(var(--border)); }
   .glass-dark  { --glass-bg: hsl(var(--background) / 0.85); --glass-border: hsl(var(--border) / 0.3); }
 
-  /* ── Gradient borders ── */
+  /* â”€â”€ Gradient borders â”€â”€ */
   .border-gradient {
     position: relative;
     border: 1px solid transparent;
@@ -142,12 +142,12 @@
                 linear-gradient(135deg, hsl(var(--primary) / 0.15), hsl(var(--accent) / 0.25)) border-box;
   }
 
-  /* ── Glow ── */
+  /* â”€â”€ Glow â”€â”€ */
   .glow-primary { box-shadow: var(--glow-primary); }
   .glow-accent  { box-shadow: var(--glow-accent); }
   .glow-neon    { box-shadow: var(--glow-neon); }
 
-  /* ── Hover lift ── */
+  /* â”€â”€ Hover lift â”€â”€ */
   .hover-lift {
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
                 box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -157,14 +157,14 @@
     box-shadow: 0 20px 60px hsl(var(--primary) / 0.15);
   }
 
-  /* ── Hover scale ── */
+  /* â”€â”€ Hover scale â”€â”€ */
   .hover-scale {
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
                 box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .hover-scale:hover { transform: scale(1.04); }
 
-  /* ── Cursor spot (subtle) */
+  /* â”€â”€ Cursor spot (subtle) */
   .cursor-spot {
     position: relative;
   }
@@ -180,7 +180,7 @@
   }
   .cursor-spot:hover::after { opacity: 1; }
 
-  /* ── Gradient text ── */
+  /* â”€â”€ Gradient text â”€â”€ */
   .text-gradient {
     background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
     -webkit-background-clip: text;
@@ -189,7 +189,7 @@
     -webkit-text-fill-color: transparent;
   }
 
-  /* ── Gradient border text ── */
+  /* â”€â”€ Gradient border text â”€â”€ */
   .text-gradient-border {
     background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
     background-size: 200% 200%;
@@ -202,7 +202,7 @@
 }
 
 /* ----------------------------------------------------------------------------
- * 3. CSS VARIABLES — Dark premium theme
+ * 3. CSS VARIABLES â€” Dark premium theme
  * ------------------------------------------------------------------------- */
 @layer base {
   :root {
@@ -271,7 +271,7 @@
 }
 
 /* ----------------------------------------------------------------------------
- * 4. SHADCN/UI BASE OVERRIDES — consistent with design system
+ * 4. SHADCN/UI BASE OVERRIDES â€” consistent with design system
  * ------------------------------------------------------------------------- */
 @layer base {
   * {
@@ -317,39 +317,39 @@
 }
 
 /* ----------------------------------------------------------------------------
- * 5. ANIMATIONS — keyframes, glass, gradients, neon
+ * 5. ANIMATIONS â€” keyframes, glass, gradients, neon
  * ------------------------------------------------------------------------- */
 @layer utilities {
-  /* ── Floating ── */
+  /* â”€â”€ Floating â”€â”€ */
   .float-slow    { animation: float 7s ease-in-out infinite; }
   .float-slower  { animation: float 9s ease-in-out infinite; }
   .float-reverse { animation: float 5s ease-in-out infinite reverse; }
 
-  /* ── Pulse ── */
+  /* â”€â”€ Pulse â”€â”€ */
   .pulse-soft {
     animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
 
-  /* ── Shimmer ── */
+  /* â”€â”€ Shimmer â”€â”€ */
   .shimmer {
     background: linear-gradient(90deg, transparent 0%, hsl(var(--primary) / 0.1) 50%, transparent 100%);
     background-size: 200% 100%;
     animation: shimmer 2.5s ease-in-out infinite;
   }
 
-  /* ── Gradient shift ── */
+  /* â”€â”€ Gradient shift â”€â”€ */
   .gradient-shift {
     background-size: 200% 200%;
     animation: gradientShift 6s ease infinite;
   }
 
-  /* ── Neon glow pulse ── */
+  /* â”€â”€ Neon glow pulse â”€â”€ */
   @keyframes neonPulse {
     0%, 100% { box-shadow: 0 0 10px hsl(var(--primary) / 0.2), 0 0 20px hsl(var(--primary) / 0.1); }
     50% { box-shadow: 0 0 20px hsl(var(--primary) / 0.5), 0 0 40px hsl(var(--primary) / 0.25); }
   }
 
-  /* ── Scroll reveal ── */
+  /* â”€â”€ Scroll reveal â”€â”€ */
   .reveal {
     opacity: 0;
     transform: translateY(40px);
@@ -361,7 +361,7 @@
     transform: translateY(0);
   }
 
-  /* ── Hover lift ── */
+  /* â”€â”€ Hover lift â”€â”€ */
   .hover-lift {
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
                 box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -371,7 +371,7 @@
     box-shadow: 0 20px 60px hsl(var(--primary) / 0.15);
   }
 
-  /* ── Hover scale ── */
+  /* â”€â”€ Hover scale â”€â”€ */
   .hover-scale {
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
                 box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -401,3 +401,34 @@
   0% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(-10px); }
 }
+
+
+/* Brand logo loading animations */
+@keyframes logoPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0px hsl(var(--primary) / 0.0)); }
+  50% { transform: scale(1.04); filter: drop-shadow(0 0 18px hsl(var(--primary) / 0.45)); }
+}
+@keyframes logoFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes logoOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes logoOrbitReverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes loadingBar {
+  0% { transform: translateX(-120%); width: 40%; }
+  50% { width: 60%; }
+  100% { transform: translateX(320%); width: 40%; }
+}
+.animate-pulse-logo { animation: logoPulse 1.8s ease-in-out infinite; }
+.animate-logo-float { animation: logoFloat 2.4s ease-in-out infinite; }
+.animate-logo-spin { animation: logoPulse 1.8s ease-in-out infinite; }
+.animate-logo-orbit { animation: logoOrbit 1.4s linear infinite; }
+.animate-logo-orbit-reverse { animation: logoOrbitReverse 2.2s linear infinite; }
+.animate-loading-bar { animation: loadingBar 1.2s ease-in-out infinite; }
+.animate-pulse-slow { animation: pulse 2.8s cubic-bezier(0.4, 0, 0.6, 1) infinite; }

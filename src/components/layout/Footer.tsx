@@ -1,5 +1,6 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin, Instagram, Twitter, Linkedin, Facebook, Youtube, Github, Globe, Sparkles, Package } from "lucide-react";
+import brandLogo from "@/assets/brand-logo.png";
 import { useSiteContent, FooterContent, defaultFooterContent } from "@/hooks/useSiteContent";
 import { useThemeLogo } from "@/hooks/useThemeLogo";
 
@@ -34,7 +35,7 @@ export const Footer = () => {
           <div className="space-y-4 sm:col-span-2 lg:col-span-1">
             <Link to="/" className="group cursor-spot">
               <img
-                src={logoUrl || `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-assets/logos/logo-light-1767101176264.png`}
+                src={logoUrl || brandLogo}
                 alt={siteName}
                 className="h-8 sm:h-10 max-w-[140px] sm:max-w-[180px] object-contain transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
               />
@@ -72,7 +73,7 @@ export const Footer = () => {
                     to={link === "Home" ? "/" : `/${link.toLowerCase()}`}
                     className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm flex items-center gap-1.5 group"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">→</span>
+                    <span className="group-hover:translate-x-1 transition-transform">â†’</span>
                     {link}
                   </Link>
                 </li>
@@ -93,7 +94,7 @@ export const Footer = () => {
                     to="/services"
                     className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm flex items-center gap-1.5 group"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">→</span>
+                    <span className="group-hover:translate-x-1 transition-transform">â†’</span>
                     {service}
                   </Link>
                 </li>
@@ -128,7 +129,7 @@ export const Footer = () => {
       {/* Bottom Bar */}
       <div className="mt-8 sm:mt-10 md:mt-12 pt-6 sm:pt-8 border-t border-border/30 flex flex-col sm:flex-row justify-between items-center gap-4">
         <p className="text-muted-foreground text-xs sm:text-sm text-center sm:text-left">
-          © {new Date().getFullYear()} {footer.copyrightText}
+          Â© {new Date().getFullYear()} {footer.copyrightText}
         </p>
         <div className="flex gap-4 sm:gap-6">
           <Link
@@ -145,3 +146,4 @@ export const Footer = () => {
     </footer>
   );
 };
+

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+﻿import { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,8 @@ import {
   Webhook,
   Map,
   Settings,
-  Zap
+  Zap,
+  Link2
 } from 'lucide-react';
 import {
   Sidebar,
@@ -65,6 +66,7 @@ const seoLinks = [
   { name: 'SEO Tools', path: '/admin/seo-tools', icon: Zap },
   { name: 'SEO Settings', path: '/admin/seo', icon: Search },
   { name: 'Sitemap & Robots', path: '/admin/sitemap-robots', icon: Map },
+  { name: 'Link Preview Manager', path: '/admin/link-previews', icon: Link2 },
 ];
 
 // Appearance links
@@ -100,33 +102,33 @@ const AdminSidebar = () => {
   };
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border p-4">
-        <Link 
-          to="/" 
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-3"
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <SidebarHeader className="border-b border-sidebar-border p-4 shrink-0">
+        <Link
+          to="/"
+          className="flex items-center gap-2 text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors mb-3"
         >
           <ChevronLeft className="h-4 w-4 shrink-0" />
           {!isCollapsed && <span className="text-sm">Back to Site</span>}
         </Link>
         {logoUrl ? (
-          <img 
-            src={logoUrl} 
-            alt={siteName} 
+          <img
+            src={logoUrl}
+            alt={siteName}
             className={isCollapsed ? "h-6 w-6 object-contain" : "h-8 max-w-[150px] object-contain"}
           />
         ) : (
-          <h1 className={`font-display font-bold text-gradient ${isCollapsed ? 'text-sm' : 'text-xl'}`}>
+          <h1 className={`font-display font-bold text-sidebar-foreground ${isCollapsed ? 'text-sm' : 'text-xl'}`}>
             {isCollapsed ? siteName.charAt(0) : siteName}
           </h1>
         )}
-        {!isCollapsed && <p className="text-xs text-muted-foreground mt-1">Admin Panel</p>}
+        {!isCollapsed && <p className="text-xs text-sidebar-foreground/60 mt-1">Admin Panel</p>}
       </SidebarHeader>
-      
-      <SidebarContent>
+
+      <SidebarContent className="overflow-y-auto overscroll-contain">
         {/* Main */}
         <SidebarGroup>
-          <SidebarGroupLabel>Main</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sidebar-foreground/60 uppercase tracking-wider text-[11px]">Main</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {mainLinks.map((link) => {
@@ -134,7 +136,7 @@ const AdminSidebar = () => {
                 const isActive = location.pathname === link.path;
                 return (
                   <SidebarMenuItem key={link.path}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name}>
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name} className="text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent data-[active=true]:bg-primary/15 data-[active=true]:text-sidebar-foreground data-[active=true]:font-medium">
                       <Link to={link.path}>
                         <Icon className="h-5 w-5" />
                         <span>{link.name}</span>
@@ -149,7 +151,7 @@ const AdminSidebar = () => {
 
         {/* Content Management */}
         <SidebarGroup>
-          <SidebarGroupLabel>Content</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sidebar-foreground/60 uppercase tracking-wider text-[11px]">Content</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {contentLinks.map((link) => {
@@ -157,7 +159,7 @@ const AdminSidebar = () => {
                 const isActive = location.pathname === link.path;
                 return (
                   <SidebarMenuItem key={link.path}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name}>
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name} className="text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent data-[active=true]:bg-primary/15 data-[active=true]:text-sidebar-foreground data-[active=true]:font-medium">
                       <Link to={link.path}>
                         <Icon className="h-5 w-5" />
                         <span>{link.name}</span>
@@ -172,7 +174,7 @@ const AdminSidebar = () => {
 
         {/* SEO & Marketing */}
         <SidebarGroup>
-          <SidebarGroupLabel>SEO & Marketing</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sidebar-foreground/60 uppercase tracking-wider text-[11px]">SEO & Marketing</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {seoLinks.map((link, index) => {
@@ -180,7 +182,7 @@ const AdminSidebar = () => {
                 const isActive = location.pathname === link.path;
                 return (
                   <SidebarMenuItem key={`${link.path}-${index}`}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name}>
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name} className="text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent data-[active=true]:bg-primary/15 data-[active=true]:text-sidebar-foreground data-[active=true]:font-medium">
                       <Link to={link.path}>
                         <Icon className="h-5 w-5" />
                         <span>{link.name}</span>
@@ -195,7 +197,7 @@ const AdminSidebar = () => {
 
         {/* Appearance */}
         <SidebarGroup>
-          <SidebarGroupLabel>Appearance</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sidebar-foreground/60 uppercase tracking-wider text-[11px]">Appearance</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {appearanceLinks.map((link) => {
@@ -203,7 +205,7 @@ const AdminSidebar = () => {
                 const isActive = location.pathname === link.path;
                 return (
                   <SidebarMenuItem key={link.path}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name}>
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name} className="text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent data-[active=true]:bg-primary/15 data-[active=true]:text-sidebar-foreground data-[active=true]:font-medium">
                       <Link to={link.path}>
                         <Icon className="h-5 w-5" />
                         <span>{link.name}</span>
@@ -218,7 +220,7 @@ const AdminSidebar = () => {
 
         {/* Settings */}
         <SidebarGroup>
-          <SidebarGroupLabel>Settings</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sidebar-foreground/60 uppercase tracking-wider text-[11px]">Settings</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {settingsLinks.map((link) => {
@@ -226,7 +228,7 @@ const AdminSidebar = () => {
                 const isActive = location.pathname === link.path;
                 return (
                   <SidebarMenuItem key={link.path}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name}>
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={link.name} className="text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent data-[active=true]:bg-primary/15 data-[active=true]:text-sidebar-foreground data-[active=true]:font-medium">
                       <Link to={link.path}>
                         <Icon className="h-5 w-5" />
                         <span>{link.name}</span>
@@ -241,7 +243,7 @@ const AdminSidebar = () => {
 
         {/* Quick Actions */}
         <SidebarGroup>
-          <SidebarGroupLabel>Quick Actions</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sidebar-foreground/60 uppercase tracking-wider text-[11px]">Quick Actions</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
@@ -252,15 +254,15 @@ const AdminSidebar = () => {
         </SidebarGroup>
       </SidebarContent>
       
-      <SidebarFooter className="border-t border-sidebar-border p-4">
+      <SidebarFooter className="border-t border-sidebar-border p-4 shrink-0">
         {!isCollapsed && (
           <div className="px-2 py-2 mb-2">
-            <p className="text-sm text-muted-foreground truncate">{user?.email}</p>
+            <p className="text-sm text-sidebar-foreground/70 truncate" title={user?.email || ''}>{user?.email}</p>
           </div>
         )}
         <Button
           variant="ghost"
-          className="w-full justify-start gap-3 text-muted-foreground hover:text-destructive"
+          className="w-full justify-start gap-3 text-sidebar-foreground/80 hover:text-destructive hover:bg-destructive/10"
           onClick={handleSignOut}
         >
           <LogOut className="h-5 w-5" />
@@ -274,15 +276,15 @@ const AdminSidebar = () => {
 export const AdminLayout = ({ children }: { children: ReactNode }) => {
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
+      <div className="min-h-svh flex w-full bg-background">
         <AdminSidebar />
-        
+
         {/* Main Content */}
-        <main className="flex-1 overflow-auto">
-          <div className="flex items-center gap-2 p-4 border-b border-border">
-            <SidebarTrigger />
+        <main className="flex-1 min-w-0 overflow-auto bg-background">
+          <div className="sticky top-0 z-20 flex items-center gap-2 p-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+            <SidebarTrigger className="text-foreground" />
           </div>
-          <div className="p-8">
+          <div className="p-4 sm:p-6 lg:p-8 text-foreground">
             {children}
           </div>
         </main>
@@ -290,3 +292,4 @@ export const AdminLayout = ({ children }: { children: ReactNode }) => {
     </SidebarProvider>
   );
 };
+

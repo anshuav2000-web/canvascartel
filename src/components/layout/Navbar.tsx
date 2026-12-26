@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Sparkles, ChevronRight, Sun, Moon } from "lucide-react";
 import { useTheme } from "next-themes";
+import brandLogo from "@/assets/brand-logo.png";
 import { 
   useSiteContent, 
   HeaderContent,
@@ -110,7 +111,7 @@ export const Navbar = () => {
           >
             <div className="flex items-center">
               <img 
-                src={logoUrl || `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-assets/logos/logo-light-1767101176264.png`}
+                src={logoUrl || brandLogo}
                 alt={siteName}
                 width={160}
                 height={48}
@@ -291,3 +292,4 @@ export const Navbar = () => {
     </nav>
   );
 };
+

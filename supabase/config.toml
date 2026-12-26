@@ -26,3 +26,9 @@ verify_jwt = false
 
 [functions.submit-inquiry]
 verify_jwt = false
+
+[functions.admin-integrations]
+verify_jwt = true
+
+[functions.submit-quiz]
+verify_jwt = false

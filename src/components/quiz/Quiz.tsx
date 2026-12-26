@@ -9,7 +9,7 @@ import {
   DollarSign, 
   Clock,
   MessageSquare,
-  Lightbulb,
+  Lighthouse,
   Briefcase,
   Video,
   Workflow
@@ -34,7 +34,7 @@ const steps = [
 const businessTypeOptions = [
   { value: "startup", label: "Startup", icon: Rocket },
   { value: "sme", label: "SME", icon: Briefcase },
-  { value: "enterprise", label: "Enterprise", icon: Lightbulb },
+  { value: "enterprise", label: "Enterprise", icon: Lighthouse },
   { value: "creator", label: "Creator", icon: Sparkles },
 ];
 
@@ -90,7 +90,6 @@ const StepQuestion = ({
   optionLabels: string[]; 
 }) => {
   const [isHovered, setIsHovered] = useState(false);
-  const StepIcon = steps.find(s => s.id === step)?.icon ?? Sparkles;
 
   return (
     <div className="space-y-4">
@@ -115,7 +114,7 @@ const StepQuestion = ({
             `}
           >
             <div className="text-lg mb-1">
-              <StepIcon className="h-5 w-5" />
+              {steps.find(s => s.id === step)?.icon ?? Sparkles}
             </div>
             <span className="font-medium text-foreground">{label}</span>
           </button>
@@ -154,24 +153,19 @@ export const Quiz = () => {
     setIsSubmitting(true);
 
     try {
-      // Save to Supabase
-      const { error } = await supabase.from('leads').insert({
-        name: `Quiz: ${answers.businessType}`,
-        email: 'quiz@cannvasartel.com',
-        business_type: answers.businessType,
-        service_needed: answers.goal,
-        budget: answers.budget,
-        message: `Quiz results - Business: ${answers.businessType}, Goal: ${answers.goal}, Budget: ${answers.budget}, Timeline: ${answers.timeline}`,
-        status: 'new',
-        created_at: new Date().toISOString(),
+      const { data, error } = await supabase.functions.invoke('submit-quiz', {
+        body: {
+          businessType: answers.businessType,
+          goal: answers.goal,
+          budget: answers.budget,
+          timeline: answers.timeline,
+          page_url: window.location.href,
+        },
       });
-
-      if (error) {
-        console.error('Supabase error:', error);
+      const fnErr = (data as any)?.error;
+      if (error || (data && (data as any).success === false) || fnErr) {
+        throw new Error(fnErr || (error as any)?.message || 'Failed to submit quiz');
       }
-
-      // Notifications (n8n/Resend) are handled server-side by the Edge
-      // Function after persistence — never from browser JavaScript.
 
       setIsComplete(true);
       toast({

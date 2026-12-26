@@ -12,6 +12,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
+import { getIntegrationConfig } from "../_shared/integrationConfig.ts";
 
 const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://canvascartel.in")
   .split(",").map((s) => s.trim()).filter(Boolean);
@@ -198,8 +199,8 @@ serve(async (req: Request) => {
   if (alreadySent.has("email")) { emailConfigured = true; emailOk = true; }
 
   try {
-    const webhookUrl = Deno.env.get("N8N_WEBHOOK_URL");
-    const webhookSecret = Deno.env.get("N8N_WEBHOOK_SECRET");
+    const webhookUrl = (await getIntegrationConfig(supabase, "N8N_WEBHOOK_URL")).value;
+    const webhookSecret = (await getIntegrationConfig(supabase, "N8N_WEBHOOK_SECRET")).value;
     if (webhookUrl?.startsWith("https://") && !alreadySent.has("webhook")) {
       webhookConfigured = true;
       const headers: Record<string, string> = {
@@ -246,9 +247,9 @@ serve(async (req: Request) => {
   ).eq("lead_id", id).eq("channel", "webhook").eq("attempts", 0); // no-op if processor already claimed it
 
   try {
-    const resendKey = Deno.env.get("RESEND_API_KEY");
-    const adminEmail = Deno.env.get("ADMIN_NOTIFICATION_EMAIL");
-    const resendFrom = Deno.env.get("RESEND_FROM");
+    const resendKey = (await getIntegrationConfig(supabase, "RESEND_API_KEY")).value;
+    const adminEmail = (await getIntegrationConfig(supabase, "ADMIN_NOTIFICATION_EMAIL")).value;
+    const resendFrom = (await getIntegrationConfig(supabase, "RESEND_FROM")).value;
     if (resendKey && adminEmail && resendFrom && !alreadySent.has("email")) {
       emailConfigured = true;
       const res = await fetch("https://api.resend.com/emails", {

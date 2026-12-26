@@ -1,15 +1,21 @@
 ﻿import { Link } from "react-router-dom";
-import { Mail, Phone, MapPin, Instagram, Twitter, Linkedin, Facebook, Youtube, Github, Globe, Sparkles, Package } from "lucide-react";
+import { Mail, Phone, MapPin, Instagram, Twitter, Linkedin, Facebook, Youtube, Github, Sparkles, Package } from "lucide-react";
 import brandLogo from "@/assets/brand-logo.png";
-import { useSiteContent, FooterContent, defaultFooterContent } from "@/hooks/useSiteContent";
+import { useSiteContent, FooterContent, HeaderContent, defaultFooterContent, defaultHeaderContent } from "@/hooks/useSiteContent";
 import { useThemeLogo } from "@/hooks/useThemeLogo";
 
 interface HeaderFooterContent {
+  header: HeaderContent;
   footer: FooterContent;
 }
 
+const defaultHeaderFooterContent: HeaderFooterContent = {
+  header: defaultHeaderContent,
+  footer: defaultFooterContent,
+};
+
 // Social icon mapping
-const socialIconMap = {
+const socialIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Instagram: Instagram,
   Twitter: Twitter,
   LinkedIn: Linkedin,
@@ -23,7 +29,7 @@ export const Footer = () => {
   const { logoUrl, siteName } = useThemeLogo();
   const { data: headerFooterData } = useSiteContent<HeaderFooterContent>("header-footer");
 
-  const footer = headerFooterData?.footer || defaultFooterContent;
+  const footer = headerFooterData?.footer || defaultHeaderFooterContent.footer;
 
   return (
     <footer className="bg-card border-t border-border/30 relative overflow-hidden">
@@ -37,15 +43,15 @@ export const Footer = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 md:gap-12">
           {/* Brand */}
           <div className="space-y-4 sm:col-span-2 lg:col-span-1">
-            <Link to="/" className="group cursor-spot">
+            <Link to="/" className="group cursor-spot inline-block">
               <img
                 src={logoUrl || brandLogo}
                 alt={siteName}
                 className="h-8 sm:h-10 max-w-[140px] sm:max-w-[180px] object-contain transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
               />
             </Link>
-            <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed">{footer.tagline}</p>
-            <div className="flex gap-3 sm:gap-4 pt-2">
+            <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed max-w-sm">{footer.tagline}</p>
+            <div className="flex flex-wrap gap-3 pt-2">
               {footer.socialLinks.map((social) => {
                 const Icon = socialIconMap[social.platform] || Instagram;
                 return (
@@ -75,9 +81,9 @@ export const Footer = () => {
                 <li key={link}>
                   <Link
                     to={link === "Home" ? "/" : `/${link.toLowerCase()}`}
-                    className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm flex items-center gap-1.5 group"
+                    className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm flex items-center gap-2 group"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">â†’</span>
+                    <span className="text-primary/70 group-hover:translate-x-1 transition-transform">→</span>
                     {link}
                   </Link>
                 </li>
@@ -96,9 +102,9 @@ export const Footer = () => {
                 <li key={index}>
                   <Link
                     to="/services"
-                    className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm flex items-center gap-1.5 group"
+                    className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm flex items-center gap-2 group"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">â†’</span>
+                    <span className="text-primary/70 group-hover:translate-x-1 transition-transform">→</span>
                     {service}
                   </Link>
                 </li>
@@ -112,42 +118,41 @@ export const Footer = () => {
               <Mail className="h-4 w-4 text-primary/60" />
               Contact Us
             </h4>
-            <ul className="space-y-2 sm:space-y-3">
-              <li className="flex items-center gap-2 sm:gap-3 text-muted-foreground text-xs sm:text-sm group cursor-spot">
-                <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary flex-shrink-0 group-hover:scale-110 transition-transform" />
-                <span className="break-all">{footer.contactEmail}</span>
+            <ul className="space-y-3">
+              <li className="flex items-start gap-3 text-muted-foreground text-xs sm:text-sm group">
+                <Mail className="h-4 w-4 text-primary flex-shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
+                <span className="break-all leading-relaxed">{footer.contactEmail}</span>
               </li>
-              <li className="flex items-center gap-2 sm:gap-3 text-muted-foreground text-xs sm:text-sm group cursor-spot">
-                <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary flex-shrink-0 group-hover:scale-110 transition-transform" />
-                <span>{footer.contactPhone}</span>
+              <li className="flex items-start gap-3 text-muted-foreground text-xs sm:text-sm group">
+                <Phone className="h-4 w-4 text-primary flex-shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
+                <span className="leading-relaxed">{footer.contactPhone}</span>
               </li>
-              <li className="flex items-start gap-2 sm:gap-3 text-muted-foreground text-xs sm:text-sm group cursor-spot">
-                <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary mt-0.5 flex-shrink-0 group-hover:scale-110 transition-transform" />
-                <span>{footer.contactAddress}</span>
+              <li className="flex items-start gap-3 text-muted-foreground text-xs sm:text-sm group">
+                <MapPin className="h-4 w-4 text-primary flex-shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
+                <span className="leading-relaxed">{footer.contactAddress}</span>
               </li>
             </ul>
           </div>
         </div>
-      </div>
 
-      {/* Bottom Bar */}
-      <div className="mt-8 sm:mt-10 md:mt-12 pt-6 sm:pt-8 border-t border-border/30 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <p className="text-muted-foreground text-xs sm:text-sm text-center sm:text-left">
-          Â© {new Date().getFullYear()} {footer.copyrightText}
-        </p>
-        <div className="flex gap-4 sm:gap-6">
-          <Link
-            to="/privacy"
-            className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm"
-          >
-            Privacy Policy
-          </Link>
-          <Link to="/terms" className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm">
-            Terms of Service
-          </Link>
+        {/* Bottom Bar */}
+        <div className="mt-8 sm:mt-10 md:mt-12 pt-6 sm:pt-8 border-t border-border/30 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <p className="text-muted-foreground text-xs sm:text-sm text-center sm:text-left">
+            © {new Date().getFullYear()} {footer.copyrightText}
+          </p>
+          <div className="flex gap-4 sm:gap-6">
+            <Link
+              to="/privacy"
+              className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm"
+            >
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="text-muted-foreground hover:text-primary transition-colors text-xs sm:text-sm">
+              Terms of Service
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
   );
 };
-

@@ -186,7 +186,8 @@ serve(async (req) => {
 
   try {
     // Get the service account JSON from environment
-    const serviceAccountJson = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_JSON');
+    const admin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? supabaseAnonKey);
+    const serviceAccountJson = (await getIntegrationConfig(admin, 'GOOGLE_SERVICE_ACCOUNT_JSON')).value;
     if (!serviceAccountJson) {
       console.error('GOOGLE_SERVICE_ACCOUNT_JSON not configured');
       return new Response(JSON.stringify({ 

@@ -1,5 +1,6 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+﻿import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
+import { getIntegrationConfig } from "../_shared/integrationConfig.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,137 +8,86 @@ const corsHeaders = {
 };
 
 interface WebhookPayload {
-  name: string;
-  email: string;
+  name?: string;
+  email?: string;
   phone?: string | null;
   company?: string | null;
   service?: string | null;
-  message: string;
+  message?: string;
   page_url?: string;
   is_test?: boolean;
   [key: string]: unknown;
 }
 
 serve(async (req) => {
-  // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { payload, webhookUrl, httpMethod } = await req.json() as {
-      payload: WebhookPayload;
-      webhookUrl: string;
-      httpMethod: string;
-    };
+    const body = await req.json().catch(() => ({}));
+    const payload = (body?.payload ?? {}) as WebhookPayload;
+    const requestedMethod = typeof body?.httpMethod === "string" ? body.httpMethod : "POST";
+
+    // Security: never trust caller-supplied destination URL.
+    const webhookUrl = (await getIntegrationConfig(supabase, "N8N_WEBHOOK_URL")).value;
+    const webhookSecret = (await getIntegrationConfig(supabase, "N8N_WEBHOOK_SECRET")).value;
 
     if (!webhookUrl) {
-      return new Response(
-        JSON.stringify({ success: false, error: "No webhook URL provided" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ success: false, error: "Webhook URL not configured" }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    const fullPayload = {
-      ...payload,
-      timestamp: new Date().toISOString(),
-    };
-
-    let response: Response;
+    const fullPayload = { ...payload, timestamp: new Date().toISOString() };
     let responseStatus: number | null = null;
     let responseBody: string | null = null;
     let success = false;
     let errorMessage: string | null = null;
 
     try {
-      // Always send as POST with JSON body for reliable delivery
-      const method = httpMethod === "GET" ? "GET" : httpMethod;
-      
-      console.log("Sending webhook request:", {
-        url: webhookUrl,
-        method: method,
-        payload: fullPayload
-      });
-
+      const method = requestedMethod === "GET" ? "GET" : requestedMethod;
+      const headers: Record<string, string> = { "Accept": "application/json", "User-Agent": "CanvasCartel-Webhook/1.0" };
+      if (webhookSecret) headers["X-Webhook-Secret"] = webhookSecret;
+      let response: Response;
       if (method === "GET") {
-        // For GET requests, encode data as URL parameters
         const params = new URLSearchParams();
-        Object.entries(fullPayload).forEach(([key, value]) => {
-          if (value !== null && value !== undefined) {
-            params.append(key, String(value));
-          }
-        });
-
-        response = await fetch(`${webhookUrl}?${params.toString()}`, {
-          method: "GET",
-          headers: { 
-            "Accept": "application/json",
-            "User-Agent": "CanvasCartel-Webhook/1.0"
-          },
-        });
+        Object.entries(fullPayload).forEach(([k, v]) => { if (v !== null && v !== undefined) params.append(k, String(v)); });
+        response = await fetch(`${webhookUrl}?${params.toString()}`, { method: "GET", headers });
       } else {
-        // For POST/PUT requests, send data as JSON body
-        response = await fetch(webhookUrl, {
-          method: method,
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "User-Agent": "CanvasCartel-Webhook/1.0"
-          },
-          body: JSON.stringify(fullPayload),
-        });
+        headers["Content-Type"] = "application/json";
+        response = await fetch(webhookUrl, { method, headers, body: JSON.stringify(fullPayload) });
       }
-      
-      console.log("Webhook response status:", response.status);
-
       responseStatus = response.status;
-
-      try {
-        responseBody = await response.text();
-      } catch {
-        responseBody = null;
-      }
-
+      try { responseBody = await response.text(); } catch { responseBody = null; }
       success = response.ok;
-
-      if (!success) {
-        errorMessage = `HTTP ${response.status}: ${response.statusText}`;
-      }
+      if (!success) errorMessage = `HTTP ${response.status}: ${response.statusText}`;
     } catch (error) {
       success = false;
       errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
-      console.error("Webhook error:", errorMessage);
     }
 
-    // Log the webhook call to database
     try {
       await supabase.from("webhook_logs").insert({
         webhook_url: webhookUrl,
-        http_method: httpMethod,
+        http_method: requestedMethod,
         payload: fullPayload,
         response_status: responseStatus,
-        response_body: responseBody?.slice(0, 1000),
+        response_body: responseBody?.slice(0, 1000) ?? null,
         success,
         error_message: errorMessage,
-        page_url: fullPayload.page_url || null,
+        page_url: (fullPayload.page_url as string) || null,
       });
-    } catch (logError) {
-      console.error("Failed to log webhook call:", logError);
-    }
+    } catch { /* log failure must not break response */ }
 
-    return new Response(
-      JSON.stringify({ success, error: errorMessage }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ success, error: errorMessage }), {
+      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (error) {
-    console.error("Edge function error:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: error instanceof Error ? error.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ success: false, error: error instanceof Error ? error.message : "Unknown error" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });

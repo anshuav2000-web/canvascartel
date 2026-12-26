@@ -1,7 +1,15 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
+import { getIntegrationConfig } from "../_shared/integrationConfig.ts";
 
-const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+async function getResendConfig() {
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const key = (await getIntegrationConfig(admin, "RESEND_API_KEY")).value;
+  const from = (await getIntegrationConfig(admin, "RESEND_FROM")).value || "Canvas Cartel <careers@canvascartel.com>";
+  const adminEmail = (await getIntegrationConfig(admin, "ADMIN_NOTIFICATION_EMAIL")).value;
+  return { resend: key ? new Resend(key) : null, from, adminEmail };
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,7 +52,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Send notification to admin/HR
     const adminEmailResponse = await resend.emails.send({
       from: "Career <onboarding@resend.dev>",
-      to: [adminEmail],
+      to: [adminEmail || "canvascartel.creative@gmail.com"],
       subject: `New Job Application: ${name} for ${position}`,
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">

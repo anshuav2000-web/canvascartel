@@ -24,6 +24,7 @@ import {
   ImageIcon,
   Webhook,
   Map,
+  Shield,
   Settings,
   Zap,
   Link2
@@ -80,6 +81,7 @@ const appearanceLinks = [
 
 // Settings links
 const settingsLinks = [
+  { name: 'Environment & Integrations', path: '/admin/environment-integrations', icon: Shield },
   { name: 'Webhook Settings', path: '/admin/webhook-settings', icon: Webhook },
   { name: 'Career Settings', path: '/admin/career-settings', icon: Settings },
   { name: 'Job Openings', path: '/admin/job-openings', icon: Briefcase },

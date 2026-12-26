@@ -1,4 +1,4 @@
-import { Layout } from "@/components/layout/Layout";
+﻿import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -128,54 +128,77 @@ const Contact = () => {
       message: formData.message.trim(),
     };
 
-    // Secure submission (Stage 5 Option B): browser -> Edge Function only.
-    // The function rate-limits, validates, persists via the privileged RPC,
-    // then attempts n8n webhook/email server-side. No direct table insert.
+    // Secure submission: browser -> self-hosted Supabase Edge Function only.
+    // No direct table insert and no Cloud fallback. Success is shown only after
+    // the Edge Function confirms the inquiry was accepted.
     try {
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-inquiry`, {
-        method: "POST",
-        headers: {
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          honeypot,
-          ...leadData,
-          source: "contact",
-          page_url: window.location.href,
-        }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        const code: string | undefined = data?.error?.code;
-        toast({
-          title: "Error",
-          description:
-            code === "rate_limited"
-              ? "Too many recent submissions. Please wait a bit and try again."
-              : "Failed to send message. Please try again.",
-          variant: "destructive",
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
+
+      let res: Response;
+      try {
+        res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-inquiry`, {
+          method: "POST",
+          headers: {
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            honeypot,
+            ...leadData,
+            source: "contact",
+            page_url: window.location.href,
+          }),
+          signal: controller.signal,
         });
-      } else {
+      } finally {
+        window.clearTimeout(timeout);
+      }
+
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setLastSubmitTime(Date.now());
         toast({
           title: "Message Sent!",
           description: "We'll get back to you within 24 hours.",
         });
-
         setFormData({
-        name: "",
-        email: "",
-        phone: "",
-        company: "",
-        service: "",
-        message: "",
-      });
+          name: "",
+          email: "",
+          phone: "",
+          company: "",
+          service: "",
+          message: "",
+        });
+      } else {
+        const code: string | undefined = data?.error?.code;
+        if (res.status === 429 || code === "rate_limited") {
+          toast({
+            title: "Please wait",
+            description: "Too many submissions were attempted. Please wait a bit and try again.",
+            variant: "destructive",
+          });
+        } else if (res.status === 400 || res.status === 422 || code === "invalid_request" || code === "invalid_json") {
+          toast({
+            title: "Could not send message",
+            description: data?.error?.message || "Please check your details and try again.",
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Message not sent",
+            description: "The server could not accept your message right now. Please try again in a moment.",
+            variant: "destructive",
+          });
+        }
       }
-    } catch {
+    } catch (err) {
+      const aborted = err instanceof DOMException && err.name === "AbortError";
       toast({
-        title: "Error",
-        description: "Failed to send message. Please try again.",
+        title: aborted ? "Request timed out" : "Network error",
+        description: aborted
+          ? "The request took too long. Please check your connection and try again."
+          : "Could not reach the server. Please check your connection and try again.",
         variant: "destructive",
       });
     }
@@ -208,9 +231,9 @@ const Contact = () => {
       </section>
 
       {/* Contact Content */}
-      <section className="py-20 bg-background">
+      <section className="py-16 sm:py-20 bg-background">
         <div className="container mx-auto px-4">
-          <div className="grid lg:grid-cols-5 gap-12">
+          <div className="grid lg:grid-cols-5 gap-10 lg:gap-12">
             {/* Contact Info */}
             <div className="lg:col-span-2 space-y-8">
               <div>
@@ -232,7 +255,7 @@ const Contact = () => {
                       </div>
                       <div>
                         <h4 className="font-semibold mb-1">{item.title}</h4>
-                        <p className="text-muted-foreground">{item.value}</p>
+                        <p className="text-muted-foreground break-words">{item.value}</p>
                       </div>
                     </div>
                   );
@@ -255,7 +278,7 @@ const Contact = () => {
 
             {/* Contact Form */}
             <div className="lg:col-span-3">
-              <div className="p-8 md:p-10 rounded-3xl bg-gradient-card border border-border/50 hover-lift transition-all duration-300">
+              <div className="p-5 sm:p-8 md:p-10 rounded-3xl bg-gradient-card border border-border/50 hover-lift transition-all duration-300">
                 <h3 className="text-xl font-display font-bold mb-6">
                   {content.formTitle}
                 </h3>

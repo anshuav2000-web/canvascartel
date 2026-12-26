@@ -10,7 +10,6 @@ import { DynamicMeta } from "@/components/DynamicMeta";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { PageLoader } from "@/components/PageLoader";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Services from "./pages/Services";
@@ -40,6 +39,7 @@ import PopupOffersAdmin from "./pages/admin/PopupOffers";
 import LoadingPageAdmin from "./pages/admin/LoadingPage";
 import LogoAdmin from "./pages/admin/Logo";
 import WebhookSettingsAdmin from "./pages/admin/WebhookSettings";
+import EnvironmentIntegrationsAdmin from "./pages/admin/EnvironmentIntegrations";
 import SitemapRobotsAdmin from "./pages/admin/SitemapRobots";
 import LinkPreviewManagerAdmin from "./pages/admin/LinkPreviewManager";
 import ApplicationsAdmin from "./pages/admin/Applications";
@@ -47,17 +47,14 @@ import CareerSettingsAdmin from "./pages/admin/CareerSettings";
 import JobOpeningsAdmin from "./pages/admin/JobOpenings";
 import NotFound from "./pages/NotFound";
 
-// QueryClient defaults: short-lived cache + no focus refetch storms.
-// (staleTime 0 + refetchOnWindowFocus caused repeated requests on every
-// mount/focus across the app; explicit invalidation on mutations still
-// guarantees fresh admin data after saves.)
+// Configure QueryClient with aggressive cache invalidation for instant admin updates
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
+      staleTime: 0, // Always consider data stale to fetch fresh content
       gcTime: 1000 * 60 * 5, // Keep unused data in cache for 5 minutes
-      refetchOnWindowFocus: false,
-      refetchOnMount: true,
+      refetchOnWindowFocus: true, // Refetch when user returns to tab
+      refetchOnMount: true, // Always refetch on component mount
       retry: 1, // Retry once on failure
     },
   },
@@ -74,7 +71,6 @@ const App = () => (
           <PageLoader />
           <DynamicMeta />
           <GoogleAnalytics />
-          <ErrorBoundary>
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/about" element={<About />} />
@@ -203,6 +199,14 @@ const App = () => (
               }
             />
             <Route
+              path="/admin/environment-integrations"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <EnvironmentIntegrationsAdmin />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/admin/webhook-settings"
               element={
                 <ProtectedRoute requireAdmin>
@@ -261,7 +265,6 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
-          </ErrorBoundary>
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>

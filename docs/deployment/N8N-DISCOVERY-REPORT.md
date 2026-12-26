@@ -75,3 +75,6 @@ Verified:
 - Production-mode staging webhook URL written script-side to local `.env.staging.edge.local` (`N8N_WEBHOOK_URL`, set ✔, value never printed). Production edge file untouched.
 
 **Stopped. Workflow remains INACTIVE. No activation, no Edge deploy, no env changes in Coolify, production untouched.**
+
+## Correction (owner screenshot: editor “Could not find workflow / object is not iterable”)
+Root cause: the creation script's PowerShell nested arrays were flattened by enumeration, so connections were stored as `main:[{…}]` instead of `main:[[{…}]]`. n8n **v2.4.7** (owner-confirmed via About dialog) frontend expects the nested form and crashed rendering. Fixed by PUT-ing corrected nested connections (verified via re-read: `firstIsArray=True` for all 3 links, chain Webhook → Respond Immediately → Dedup → Log intact). Production workflow re-read unchanged (same updatedAt). Staging workflow remains inactive. Owner to hard-refresh (Ctrl+F5) and open “CanvasCartel Staging Leads” from the Workflows list to visually confirm.

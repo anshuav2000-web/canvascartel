@@ -110,7 +110,7 @@ export const Navbar = () => {
           >
             <div className="flex items-center">
               <img 
-                src={logoUrl || "https://dsuvcvbtxdftlbhuvsnv.supabase.co/storage/v1/object/public/site-assets/logos/logo-light-1767101176264.png"}
+                src={logoUrl || `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-assets/logos/logo-light-1767101176264.png`}
                 alt={siteName}
                 width={160}
                 height={48}

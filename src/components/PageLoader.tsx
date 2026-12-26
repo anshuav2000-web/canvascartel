@@ -109,7 +109,7 @@ export const PageLoader = () => {
           <div className="relative">
             {/* Always show logo image - never show text fallback */}
             <img
-              src={displayLogoUrl || "https://dsuvcvbtxdftlbhuvsnv.supabase.co/storage/v1/object/public/site-assets/loading/loading-logo-1767101147927.png"}
+              src={displayLogoUrl || `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-assets/loading/loading-logo-1767101147927.png`}
               alt={siteName}
               className={`object-contain ${getAnimationClass()} ${
                 settings.logoSize === 'small' ? 'h-10 sm:h-12 max-w-[120px]' :

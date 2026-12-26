@@ -386,14 +386,14 @@ const SitemapRobotsAdmin = () => {
                     <Label>Dynamic Sitemap URL</Label>
                     <div className="flex gap-2">
                       <Input
-                        value={`https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-sitemap`}
+                        value={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sitemap`}
                         readOnly
                         className="font-mono text-xs"
                       />
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => window.open('https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-sitemap', '_blank')}
+                        onClick={() => window.open(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sitemap`, '_blank')}
                       >
                         <ExternalLink className="h-4 w-4" />
                       </Button>
@@ -539,13 +539,13 @@ const SitemapRobotsAdmin = () => {
                 </p>
                 <div className="flex gap-2">
                   <Input
-                    value={`https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-sitemap`}
+                    value={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sitemap`}
                     readOnly
                     className="font-mono text-xs"
                   />
                   <Button
                     variant="outline"
-                    onClick={() => copyToClipboard('https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-sitemap', 'sitemap')}
+                    onClick={() => copyToClipboard(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sitemap`, 'sitemap')}
                   >
                     {copied === 'sitemap' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   </Button>

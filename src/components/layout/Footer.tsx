@@ -34,7 +34,7 @@ export const Footer = () => {
           <div className="space-y-4 sm:col-span-2 lg:col-span-1">
             <Link to="/" className="group cursor-spot">
               <img
-                src={logoUrl || "https://dsuvcvbtxdftlbhuvsnv.supabase.co/storage/v1/object/public/site-assets/logos/logo-light-1767101176264.png"}
+                src={logoUrl || `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-assets/logos/logo-light-1767101176264.png`}
                 alt={siteName}
                 className="h-8 sm:h-10 max-w-[140px] sm:max-w-[180px] object-contain transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
               />

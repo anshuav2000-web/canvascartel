@@ -48,7 +48,7 @@ export function GenerateSitemapRobots() {
           type: 'sitemap',
           success: true,
           message: 'Sitemap generated successfully',
-          url: 'https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-sitemap',
+          url: `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sitemap`,
         });
       }
     } catch (error) {
@@ -74,7 +74,7 @@ export function GenerateSitemapRobots() {
           type: 'robots',
           success: true,
           message: 'Robots.txt generated successfully',
-          url: 'https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-robots',
+          url: `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-robots`,
         });
       }
     } catch (error) {

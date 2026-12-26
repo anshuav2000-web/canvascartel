@@ -426,7 +426,7 @@ const SEOTools = () => {
                     </div>
                     <Button size="sm" variant="outline" asChild>
                       <a 
-                        href="https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-sitemap" 
+                        href={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sitemap`} 
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -491,7 +491,7 @@ const SEOTools = () => {
                     </div>
                     <Button size="sm" variant="outline" asChild>
                       <a 
-                        href="https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-robots" 
+                        href={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-robots`} 
                         target="_blank"
                         rel="noopener noreferrer"
                       >

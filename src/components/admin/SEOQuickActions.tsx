@@ -199,7 +199,7 @@ export const SEOQuickActions = () => {
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" asChild>
               <a 
-                href="https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-sitemap" 
+                href={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sitemap`} 
                 target="_blank" 
                 rel="noopener noreferrer"
               >
@@ -210,7 +210,7 @@ export const SEOQuickActions = () => {
             </Button>
             <Button variant="outline" size="sm" asChild>
               <a 
-                href="https://dsuvcvbtxdftlbhuvsnv.supabase.co/functions/v1/generate-robots" 
+                href={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-robots`} 
                 target="_blank" 
                 rel="noopener noreferrer"
               >

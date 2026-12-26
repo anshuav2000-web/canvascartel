@@ -66,4 +66,12 @@ Verified:
 
 **Conclusion unchanged, now evidence-based:** create a NEW dedicated staging workflow in this instance (Header Auth `X-Webhook-Secret`, responseMode=immediately, dedup on payload `id` before any external sends), activate it, and put its production-mode URL into local `.env.staging.edge.local` (`N8N_WEBHOOK_URL`) + Coolify edge env at deploy time. Existing production workflow untouched.
 
-**Stopped. No container/workflow created or modified, no env changed, Edge Function not deployed.**
+## Staging workflow creation (owner-approved, executed via API)
+- Credential created: `CanvasCartel Staging Webhook Secret` (type httpHeaderAuth, id `i9BhNYJ9f9ObUVoZ`) using the exact `N8N_WEBHOOK_SECRET` value from local `.env.staging.edge.local` (value never printed).
+- Workflow created: **“CanvasCartel Staging Leads”** (id `mzYK6659pvE8ByBQ`), **active=false**.
+  Nodes verified by re-read: Webhook Staging Intake (POST, `authentication=headerAuth`, credential id matches, `responseMode=responseNode`, dedicated path) → Respond Immediately (200 JSON `{ok:true}`) → Dedup By Lead ID (Code node; persistent `$workflow.staticData` processed-id set, returns empty output for duplicates so downstream never fires) → Log Staging Lead (staging-only summary, no external sends).
+- Production workflow re-read after creation: same `updatedAt` (2026-07-20T20:00:22.455Z), still active — **unchanged** ✔.
+- Probes pre-activation: wrong-secret and no-header POSTs to the staging webhook URL both → **404** (expected while inactive; true auth-rejection/dedup E2E deferred to activation phase with approval).
+- Production-mode staging webhook URL written script-side to local `.env.staging.edge.local` (`N8N_WEBHOOK_URL`, set ✔, value never printed). Production edge file untouched.
+
+**Stopped. Workflow remains INACTIVE. No activation, no Edge deploy, no env changes in Coolify, production untouched.**

@@ -169,23 +169,8 @@ export const Quiz = () => {
         console.error('Supabase error:', error);
       }
 
-      // Call n8n webhook
-      if (import.meta.env.VITE_N8N_WEBHOOK_URL) {
-        await fetch(import.meta.env.VITE_N8N_WEBHOOK_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: `Quiz: ${answers.businessType}`,
-            email: 'quiz@cannvasartel.com',
-            business_type: answers.businessType,
-            service_needed: answers.goal,
-            budget: answers.budget,
-            message: `Quiz results`,
-            source: 'quiz',
-            timestamp: new Date().toISOString(),
-          }),
-        });
-      }
+      // Notifications (n8n/Resend) are handled server-side by the Edge
+      // Function after persistence — never from browser JavaScript.
 
       setIsComplete(true);
       toast({

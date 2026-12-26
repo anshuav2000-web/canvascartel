@@ -7,7 +7,6 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { useSiteContent, ContactContent, defaultContactContent } from "@/hooks/useSiteContent";
-import { Turnstile } from "@/components/Turnstile";
 
 const contactSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
@@ -31,8 +30,6 @@ const iconMap: { [key: string]: React.ComponentType<{ className?: string }> } = 
 const Contact = () => {
   const { toast } = useToast();
   const { data: contentData } = useSiteContent<ContactContent>('contact');
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileReset, setTurnstileReset] = useState(0);
   const content = contentData || defaultContactContent;
 
   const [formData, setFormData] = useState({
@@ -132,8 +129,8 @@ const Contact = () => {
     };
 
     // Secure submission (Stage 5 Option B): browser -> Edge Function only.
-    // The function verifies Turnstile server-side, persists via the privileged
-    // RPC, then attempts webhook/email. No direct table insert from browser.
+    // The function rate-limits, validates, persists via the privileged RPC,
+    // then attempts n8n webhook/email server-side. No direct table insert.
     try {
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-inquiry`, {
         method: "POST",
@@ -142,7 +139,6 @@ const Contact = () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          token: turnstileToken,
           honeypot,
           ...leadData,
           source: "contact",
@@ -157,9 +153,7 @@ const Contact = () => {
           description:
             code === "rate_limited"
               ? "Too many recent submissions. Please wait a bit and try again."
-              : code?.startsWith("turnstile")
-                ? "Verification failed. Please complete the check and try again."
-                : "Failed to send message. Please try again.",
+              : "Failed to send message. Please try again.",
           variant: "destructive",
         });
       } else {
@@ -184,9 +178,6 @@ const Contact = () => {
         description: "Failed to send message. Please try again.",
         variant: "destructive",
       });
-    } finally {
-      setTurnstileToken("");
-      setTurnstileReset((x) => x + 1);
     }
     setIsSubmitting(false);
   };
@@ -372,8 +363,6 @@ const Contact = () => {
                       className="bg-background border-border resize-none"
                     />
                   </div>
-
-                  <Turnstile onToken={setTurnstileToken} resetSignal={turnstileReset} />
 
                   <Button
                     type="submit"

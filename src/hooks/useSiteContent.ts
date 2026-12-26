@@ -336,7 +336,7 @@ export interface WebhookSettingsContent {
 }
 
 export const defaultWebhookSettingsContent: WebhookSettingsContent = {
-  webhookUrl: 'https://auxilytic-kaci-frictionlessly.ngrok-free.dev/webhook/156326c9-c90d-4b69-a017-e258a5fa0d29',
+  webhookUrl: '',
   httpMethod: 'GET',
 };
 

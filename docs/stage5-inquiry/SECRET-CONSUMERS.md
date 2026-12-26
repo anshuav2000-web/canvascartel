@@ -22,6 +22,11 @@ staging verification shows every row below is server-side (TEST-PLAN §1.11).
 | 12 | `src/hooks/useSiteContent.ts:339` | hardcoded ngrok webhook URL as code default | Phantom endpoint when DB row unreadable | Dead endpoint could receive PII if tunnel revived by anyone | Default becomes empty string (Stage 5/7); no real URLs in code defaults |
 | 13 | `CustomPackageBuilder.tsx`, `QuoteCalculator.tsx` | — none | No webhook/email consumers (verified) | — | Route through `submit-inquiry` (`source=custom_package` / `quote_calculator`) |
 
+## Addendum — Architecture v2 (Turnstile removed, n8n server-side)
+- Browser webhook paths **deleted**: `useWebhook.ts` removed (LeadForm no longer calls any webhook), Quiz env-fetch removed, ngrok code default emptied. Remaining browser-reachable consumer: `useCareerWebhook` still passes a settings URL into `send-webhook` (SSRF pattern) — hardened at Stage 6 (server-side settings read); flagged, not silently kept.
+- `submit-inquiry` now reads `N8N_WEBHOOK_URL`/`N8N_WEBHOOK_SECRET` from Edge env only (never DB-public/browser), sends `X-Webhook-Secret` + idempotency key after persistence.
+- Legacy production `site_content.webhook_settings` still holds the old URL (anon-readable, verified by host only) until the Stage-7 strip at promotion — frontend no longer reads it anywhere.
+
 **Non-secrets (explicitly fine to stay public):** GA measurement ID and GSC
 verification token in the `seo` section (public identifiers by design);
 all other `site_content` display content.

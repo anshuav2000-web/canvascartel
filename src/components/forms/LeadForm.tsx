@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useWebhook } from "@/hooks/useWebhook";
 
 // Zod schema for validation
 const leadSchema = z.object({
@@ -94,7 +93,6 @@ const budgetOptions = [
 
 export const LeadForm = () => {
   const { toast } = useToast();
-  const { webhookUrl } = useWebhook();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -144,35 +142,8 @@ export const LeadForm = () => {
         throw new Error("Failed to save lead. Please try again.");
       }
 
-      // 2. Call webhook for n8n workflow
-      if (webhookUrl) {
-        try {
-          const webhookResponse = await fetch(webhookUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              name: data.name,
-              email: data.email,
-              phone: data.phone,
-              business_type: data.businessType,
-              service_needed: data.service,
-              budget: parseInt(data.budget) || 0,
-              message: data.message,
-              source: "website_form",
-              timestamp: new Date().toISOString(),
-            }),
-          });
-
-          if (!webhookResponse.ok) {
-            console.warn("Webhook returned non-OK status:", webhookResponse.status);
-          }
-        } catch (webhookError) {
-          console.error("Webhook error:", webhookError);
-          // Don't throw - webhook failure shouldn't block lead creation
-        }
-      }
+      // Notifications are handled server-side (Edge Function -> n8n/Resend);
+      // the browser never calls webhooks directly.
 
       // 3. Show success toast
       toast({
@@ -199,7 +170,7 @@ export const LeadForm = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [webhookUrl, toast, reset]);
+  }, [toast, reset]);
 
   if (isSuccess) {
     return (

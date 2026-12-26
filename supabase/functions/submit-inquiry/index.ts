@@ -2,10 +2,12 @@
 // Deploy target: STAGING self-hosted Supabase only (via Studio/volume copy;
 // CLI functions deploy has no self-hosted URL target). Never deploy to prod
 // without the separate production approval + promotion sequence.
-// Sole public inquiry entry point: verifies Cloudflare Turnstile server-side,
-// then calls public.submit_inquiry RPC with the service-role client.
-// Secrets (Edge env only): TURNSTILE_SECRET_KEY, SUPABASE_URL,
-// SUPABASE_SERVICE_ROLE_KEY (auto), RESEND_API_KEY, ADMIN_NOTIFICATION_EMAIL,
+// Sole public inquiry entry point: rate-limits, validates, then calls
+// public.submit_inquiry RPC with the service-role client; notifications go
+// server-side to n8n (N8N_WEBHOOK_URL + X-Webhook-Secret) and Resend.
+// Secrets (Edge env only): N8N_WEBHOOK_URL, N8N_WEBHOOK_SECRET, SUPABASE_URL,
+// SUPABASE_SERVICE_ROLE_KEY (auto), RESEND_API_KEY, RESEND_FROM,
+// ADMIN_NOTIFICATION_EMAIL, ALLOWED_ORIGINS,
 // ATTEMPT_HASH_KEY (HMAC key for rate-limit identifiers; required, fail-closed).
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
@@ -51,24 +53,6 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
-interface TurnstileResult { success: boolean; "error-codes"?: string[] }
-
-async function verifyTurnstile(token: string, remoteIp: string | null): Promise<TurnstileResult> {
-  const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
-  if (!secret) throw new Error("TURNSTILE_SECRET_KEY not configured");
-  const body = new FormData();
-  body.set("secret", secret);
-  body.set("response", token);
-  if (remoteIp) body.set("remoteip", remoteIp);
-  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body,
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!res.ok) throw new Error(`siteverify HTTP ${res.status}`);
-  return await res.json() as TurnstileResult;
-}
-
 const SOURCES = new Set(["website", "contact", "quiz", "custom_package", "quote_calculator", "newsletter"]);
 
 serve(async (req: Request) => {
@@ -108,8 +92,8 @@ serve(async (req: Request) => {
 
   // 0) Edge-level attempt rate limit (acceptance check 2): ONE atomic RPC
   //    (advisory-locked record+count — an insert-then-count split races under
-  //    concurrency) BEFORE spending a Siteverify call. Fails closed (502)
-  //    if the limiter or its HMAC key is unavailable.
+  //    concurrency), enforced before any validation/persistence work.
+  //    Fails closed (502) if the limiter or its HMAC key is unavailable.
   //
   //    Client-IP trust: prefer cf-connecting-ip (set by Cloudflare's edge,
   //    which fronts Supabase) — a client cannot forge it through Cloudflare.
@@ -136,23 +120,11 @@ serve(async (req: Request) => {
     if (allowed !== true) return fail(req, 429, "rate_limited", "Too many attempts. Please try again shortly.");
   }
 
-  // 1) Turnstile token must be present and verify server-side (single-use;
-  //    invalid / expired / replayed tokens fail Siteverify).
-  const token = typeof payload.token === "string" ? payload.token : "";
-  if (!token) return fail(req, 400, "turnstile_missing", "Verification token is missing.");
-  if (token.length < 10 || token.length > 4096) return fail(req, 403, "turnstile_failed", "Verification failed. Please try again.");
-  try {
-    const result = await verifyTurnstile(token, remoteIp);
-    if (!result.success) {
-      console.error("Turnstile rejected:", result["error-codes"]);
-      return fail(req, 403, "turnstile_failed", "Verification failed. Please try again.");
-    }
-  } catch (e) {
-    console.error("Turnstile unavailable:", e);
-    return fail(req, 502, "turnstile_unavailable", "Verification is unavailable. Please try again shortly.");
-  }
+  // Bot protection without a CAPTCHA provider (owner decision): attempt
+  // limiter above + honeypot below + strict validation + RPC dedup/rate-limit.
+  // Revisit if measured bot traffic warrants a CAPTCHA provider (separate approval).
 
-  // 2) Honeypot: silent drop, no row.
+  // 1) Honeypot: silent drop, no row.
   if (typeof payload.honeypot === "string" && payload.honeypot !== "") {
     return json(req, 200, { success: true, id: null });
   }
@@ -226,15 +198,26 @@ serve(async (req: Request) => {
   if (alreadySent.has("email")) { emailConfigured = true; emailOk = true; }
 
   try {
-    const { data: settings } = await supabase
-      .from("integration_settings").select("value").eq("key", "webhook_settings").maybeSingle();
-    const webhookUrl = (settings?.value as { webhookUrl?: string } | undefined)?.webhookUrl;
+    const webhookUrl = Deno.env.get("N8N_WEBHOOK_URL");
+    const webhookSecret = Deno.env.get("N8N_WEBHOOK_SECRET");
     if (webhookUrl?.startsWith("https://") && !alreadySent.has("webhook")) {
       webhookConfigured = true;
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "Idempotency-Key": `${id}:webhook`,
+      };
+      if (webhookSecret) headers["X-Webhook-Secret"] = webhookSecret;
       const res = await fetch(webhookUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": `${id}:webhook` },
-        body: JSON.stringify({ id, source, page_url: str("page_url", 2048), timestamp: new Date().toISOString() }),
+        headers,
+        body: JSON.stringify({
+          id, name, email, phone,
+          company: str("company", 200),
+          service: str("service", 255),
+          budget: str("budget", 100),
+          message, source, page_url: pageUrl,
+          submitted_at: new Date().toISOString(),
+        }),
         signal: AbortSignal.timeout(10_000),
       });
       webhookOk = res.ok;

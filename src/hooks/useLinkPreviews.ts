@@ -59,12 +59,17 @@ export const normalizePagePath = (value: string): string => {
   return withSlash.replace(/\/+$/, "");
 };
 
+// link_preview_configs is created by migration 010 (not yet applied to any
+// database and absent from generated DB types), so access it through an
+// untyped handle until types are regenerated after the migration lands.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const fromTable = (supabase as any).from.bind(supabase) as (table: string) => any;
+
 export function useLinkPreviews() {
   return useQuery({
     queryKey: ["link_preview_configs"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("link_preview_configs")
+      const { data, error } = await fromTable("link_preview_configs")
         .select("*")
         .order("is_default", { ascending: false })
         .order("page_path", { ascending: true });
@@ -84,8 +89,7 @@ export function useSaveLinkPreview() {
         updated_at: new Date().toISOString(),
       };
       if (input.id) {
-        const { data, error } = await supabase
-          .from("link_preview_configs")
+        const { data, error } = await fromTable("link_preview_configs")
           .update(payload)
           .eq("id", input.id)
           .select()
@@ -93,8 +97,7 @@ export function useSaveLinkPreview() {
         if (error) throw error;
         return data as LinkPreviewConfig;
       }
-      const { data, error } = await supabase
-        .from("link_preview_configs")
+      const { data, error } = await fromTable("link_preview_configs")
         .insert(payload)
         .select()
         .single();
@@ -105,8 +108,8 @@ export function useSaveLinkPreview() {
       qc.invalidateQueries({ queryKey: ["link_preview_configs"] });
       toast.success("Link preview saved");
     },
-    onError: (err: any) => {
-      toast.error(err?.message || "Failed to save link preview");
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to save link preview");
     },
   });
 }
@@ -115,15 +118,15 @@ export function useDeleteLinkPreview() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("link_preview_configs").delete().eq("id", id);
+      const { error } = await fromTable("link_preview_configs").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["link_preview_configs"] });
       toast.success("Link preview deleted");
     },
-    onError: (err: any) => {
-      toast.error(err?.message || "Failed to delete link preview");
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to delete link preview");
     },
   });
 }

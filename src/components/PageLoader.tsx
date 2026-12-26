@@ -54,7 +54,6 @@ export const PageLoader = () => {
       return;
     }
 
-    const wasInitialMount = isInitialMount.current;
     isInitialMount.current = false;
     prevPathRef.current = location.pathname;
 
@@ -62,15 +61,22 @@ export const PageLoader = () => {
     setIsLoading(true);
     setIsVisible(true);
 
+    // Hard-capped duration: a misconfigured/huge CMS value must never trap
+    // the UI in a loading state (valid range 250ms..2500ms, default 650ms).
+    const rawDuration = Number(settings.duration);
+    const durationMs = Number.isFinite(rawDuration) && rawDuration > 0
+      ? Math.min(Math.max(rawDuration, 250), 2500)
+      : 650;
+
     // Hide loader after configured duration
     const timer = setTimeout(() => {
       setIsLoading(false);
-    }, settings.duration);
+    }, durationMs);
 
     // Remove from DOM after animation
     const hideTimer = setTimeout(() => {
       setIsVisible(false);
-    }, settings.duration + 200);
+    }, durationMs + 200);
 
     return () => {
       clearTimeout(timer);
@@ -79,19 +85,6 @@ export const PageLoader = () => {
   }, [location.pathname, settings.enabled, settings.duration]);
 
   if (!isVisible || !settings.enabled) return null;
-
-  const getAnimationClass = () => {
-    switch (settings.animationType) {
-      case 'pulse':
-        return 'animate-pulse-logo';
-      case 'float':
-        return 'animate-logo-float';
-      case 'spin':
-        return 'animate-logo-spin';
-      default:
-        return 'animate-pulse-logo';
-    }
-  };
 
   return (
     <div
@@ -103,39 +96,19 @@ export const PageLoader = () => {
       }}
     >
       <div className="flex flex-col items-center gap-6">
-        {/* Animated Logo */}
+        {/* Logo (static, minimal — no rotating/pulsing background effects) */}
         {settings.showLogo && (
           <div className="relative flex items-center justify-center">
-            {/* Orbit ring */}
-            <div
-              className="absolute rounded-full border-2 border-primary/20 border-t-primary/80 animate-logo-orbit"
-              style={{ width: 'calc(100% + 34px)', height: 'calc(100% + 34px)' }}
-              aria-hidden="true"
-            />
-            <div
-              className="absolute rounded-full border border-primary/10 border-b-primary/50 animate-logo-orbit-reverse"
-              style={{ width: 'calc(100% + 58px)', height: 'calc(100% + 58px)' }}
-              aria-hidden="true"
-            />
-
             <img
               src={displayLogoUrl || brandLogo}
               alt={siteName}
-              className={`relative z-10 object-contain ${getAnimationClass()} ${
+              className={`relative object-contain ${
                 settings.logoSize === 'small' ? 'h-10 sm:h-12 max-w-[120px]' :
                 settings.logoSize === 'large' ? 'h-20 sm:h-28 max-w-[280px]' :
                 settings.logoSize === 'xlarge' ? 'h-28 sm:h-36 max-w-[360px]' :
                 'h-16 sm:h-20 max-w-[200px]'
               }`}
             />
-
-            {/* Glow effect behind logo */}
-            <div className="absolute inset-0 -z-0 blur-2xl opacity-60 pointer-events-none" aria-hidden="true">
-              <div
-                className="w-full h-full rounded-full animate-pulse-slow"
-                style={{ backgroundColor: settings.glowColor || 'hsl(var(--primary) / 0.35)' }}
-              />
-            </div>
           </div>
         )}
 
@@ -148,7 +121,7 @@ export const PageLoader = () => {
 
         {/* Loading text */}
         {settings.showLoadingText && (
-          <p className="text-sm text-muted-foreground animate-pulse">
+          <p className="text-sm text-muted-foreground">
             {settings.loadingText}
           </p>
         )}

@@ -78,7 +78,7 @@ export default function LinkPreviewManager() {
 
   useEffect(() => {
     if (selected) setForm(toInput(selected));
-  }, [selected?.id]);
+  }, [selected]);
 
   useEffect(() => {
     if (!selectedId && configs.length > 0) {
@@ -113,7 +113,7 @@ export default function LinkPreviewManager() {
     if (form.is_default && path !== "*") return "Global default config must use path '*'.";
     for (const f of ["og_image_url","twitter_image_url","canonical_url"] as const) {
       const v = form[f];
-      if (v && !isValidHttpUrl(v)) return `${f.replaceAll('_',' ')} must be a valid http/https URL.`;
+      if (v && !isValidHttpUrl(v)) return `${f.split('_').join(' ')} must be a valid http/https URL.`;
     }
     if (form.og_image_url && !form.og_image_url.startsWith("https://")) return "OG image must use a public HTTPS URL.";
     if (form.twitter_image_url && !form.twitter_image_url.startsWith("https://")) return "Twitter image must use a public HTTPS URL.";
@@ -124,7 +124,7 @@ export default function LinkPreviewManager() {
     const err = validate();
     if (err) { toast.error(err); return; }
     const normalized = normalizePagePath(form.page_path);
-    const payload: any = { ...form, page_path: normalized, ...(selectedId ? { id: selectedId } : {}) };
+    const payload: Partial<LinkPreviewConfig> & { page_path: string } = { ...form, page_path: normalized, ...(selectedId ? { id: selectedId } : {}) };
     if (payload.is_default) payload.page_path = "*";
     const saved = await save.mutateAsync(payload);
     setSelectedId(saved.id);
@@ -153,9 +153,9 @@ export default function LinkPreviewManager() {
       const { data: { publicUrl } } = supabase.storage.from("site-assets").getPublicUrl(filePath);
       setForm(f => ({ ...f, ...(target === "og" ? { og_image_url: publicUrl } : { twitter_image_url: publicUrl }) }));
       toast.success("Image uploaded. Save to publish this config.");
-    } catch (e:any) {
+    } catch (e: unknown) {
       console.error(e);
-      toast.error(e?.message || "Image upload failed");
+      toast.error(e instanceof Error ? e.message : "Image upload failed");
     } finally { setUploading(null); }
   };
 
@@ -187,7 +187,7 @@ export default function LinkPreviewManager() {
                 <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input className="pl-9" placeholder="Search path or title..." value={search} onChange={e=>setSearch(e.target.value)} />
               </div>
-              <Select value={filter} onValueChange={(v:any)=>setFilter(v)}>
+              <Select value={filter} onValueChange={(v: string) => setFilter(v as typeof filter)}>
                 <SelectTrigger><SelectValue placeholder="Filter" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All</SelectItem>
@@ -287,7 +287,7 @@ export default function LinkPreviewManager() {
                   <div className="space-y-2"><Label>Image alt text</Label><Input value={form.image_alt} onChange={e=>setForm({...form, image_alt:e.target.value})} placeholder="Describe the preview image" /></div>
                   <div className="space-y-2">
                     <Label>Twitter card type</Label>
-                    <Select value={form.twitter_card_type} onValueChange={(v:any)=>setForm({...form, twitter_card_type:v})}>
+                    <Select value={form.twitter_card_type} onValueChange={(v: string) => setForm({ ...form, twitter_card_type: v as LinkPreviewInput["twitter_card_type"] })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="summary_large_image">summary_large_image</SelectItem>

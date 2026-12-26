@@ -1,4 +1,15 @@
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
+
+interface BentoService {
+  id?: string;
+  title?: string;
+  description?: string;
+  category?: string;
+  glow?: string;
+  gradient?: string;
+  features?: string[];
+  icon?: ComponentType<{ className?: string }> | string;
+}
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Palette, 
@@ -98,13 +109,13 @@ const defaultServices = [
 
 export const ServicesBento = () => {
   const [activeCategory, setActiveCategory] = useState("all");
-  const { data: siteServices } = useSiteContent<any[]>("services");
+  const { data: siteServices } = useSiteContent<BentoService[]>("services");
 
   const servicesList = siteServices && siteServices.length > 0 ? siteServices : defaultServices;
 
   const filteredServices = activeCategory === "all" 
     ? servicesList 
-    : servicesList.filter((s: any) => s.category === activeCategory);
+    : servicesList.filter((s: BentoService) => s.category === activeCategory);
 
   return (
     <section className="relative py-24 sm:py-32 bg-[var(--background)] overflow-hidden">
@@ -159,7 +170,7 @@ export const ServicesBento = () => {
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8"
         >
           <AnimatePresence>
-            {filteredServices.map((service: any, index: number) => {
+            {filteredServices.map((service: BentoService, index: number) => {
               const IconComponent = service.icon || Sparkles;
 
               return (

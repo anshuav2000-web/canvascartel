@@ -44,6 +44,7 @@ export default function Leads() {
   const { user, isAdmin } = useAuth();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [deleteConfirm, setDeleteConfirm] = useState<Lead | null>(null);
@@ -53,58 +54,45 @@ export default function Leads() {
   }, []);
 
   const fetchLeads = async () => {
+    setLoadError(false);
     try {
       const { data, error } = await supabase
         .from('leads')
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (error || !data || data.length === 0) {
-        setLeads([
-          {
-            id: '1',
-            name: 'Rahul Sharma',
-            email: 'rahul@techstart.io',
-            phone: '+91 98765 43210',
-            business_type: 'SaaS Startup',
-            service_needed: 'Website Development & Branding',
-            budget: 50000,
-            message: 'Looking for complete brand overhaul and web development.',
-            status: 'new',
-            created_at: new Date().toISOString(),
-          },
-          {
-            id: '2',
-            name: 'Meera Patel',
-            email: 'meera@medicare.com',
-            phone: '+91 99887 76655',
-            business_type: 'Healthcare',
-            service_needed: 'AI & Business Automation',
-            budget: 75000,
-            message: 'Need WhatsApp AI agents and n8n workflows for lead routing.',
-            status: 'contacted',
-            created_at: new Date(Date.now() - 86400000).toISOString(),
-          },
-        ]);
-      } else {
-        setLeads(data);
+      if (error) {
+        console.error('Error loading leads:', error);
+        setLoadError(true);
+        setLeads([]);
+        return;
       }
+
+      // Map real DB rows only — never substitute demo/sample leads.
+      const allowed: Lead['status'][] = ['new', 'contacted', 'qualified', 'converted', 'closed'];
+      const mapped: Lead[] = (data ?? []).map((row) => {
+        const r = row as unknown as Record<string, unknown>;
+        const statusRaw = typeof r.status === 'string' ? r.status : '';
+        return {
+          id: String(r.id ?? ''),
+          name: String(r.name ?? ''),
+          email: String(r.email ?? ''),
+          phone: String(r.phone ?? ''),
+          business_type: String(r.business_type ?? ''),
+          service_needed: String(r.service_needed ?? ''),
+          budget: Number(r.budget) || 0,
+          message: String(r.message ?? ''),
+          status: allowed.includes(statusRaw as Lead['status'])
+            ? (statusRaw as Lead['status'])
+            : (statusRaw === 'in_progress' ? 'contacted' : 'new'),
+          created_at: String(r.created_at ?? ''),
+        };
+      });
+      setLeads(mapped);
     } catch (error) {
-      console.error('Error:', error);
-      setLeads([
-        {
-          id: '1',
-          name: 'Rahul Sharma',
-          email: 'rahul@techstart.io',
-          phone: '+91 98765 43210',
-          business_type: 'SaaS Startup',
-          service_needed: 'Website Development & Branding',
-          budget: 50000,
-          message: 'Looking for complete brand overhaul and web development.',
-          status: 'new',
-          created_at: new Date().toISOString(),
-        },
-      ]);
+      console.error('Error loading leads:', error);
+      setLoadError(true);
+      setLeads([]);
     } finally {
       setLoading(false);
     }
@@ -197,6 +185,17 @@ export default function Leads() {
             {loading ? (
               <div className="flex items-center justify-center py-20">
                 <div className="w-8 h-8 animate-spin rounded-full border-b-2 border-primary" />
+              </div>
+            ) : loadError ? (
+              <div className="py-16 text-center space-y-3">
+                <p className="text-destructive font-medium">Could not load leads.</p>
+                <p className="text-sm text-muted-foreground">Check your connection and try again.</p>
+                <Button variant="outline" onClick={() => { setLoading(true); void fetchLeads(); }}>Retry</Button>
+              </div>
+            ) : filteredLeads.length === 0 ? (
+              <div className="py-16 text-center">
+                <p className="font-medium">No leads yet</p>
+                <p className="text-sm text-muted-foreground mt-1">New website inquiries will appear here.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">

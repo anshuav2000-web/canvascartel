@@ -700,11 +700,17 @@ export function useSiteContent<T>(section: string) {
     queryKey: ['site-content', section],
     queryFn: async (): Promise<T | null> => {
       try {
-        const { data, error } = await supabase
+        // Bounded wait: if the backend stalls, fall back to defaults after
+        // 10s instead of leaving page-level spinners loading forever.
+        const fetchPromise = supabase
           .from('site_content')
           .select('content')
           .eq('section', section)
           .maybeSingle();
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('site-content-timeout')), 10000)
+        );
+        const { data, error } = await Promise.race([fetchPromise, timeoutPromise]);
 
         if (error) {
           console.warn('Supabase fetch error:', error.message);
@@ -721,8 +727,11 @@ export function useSiteContent<T>(section: string) {
         return getDefaultContent(section) as T | null;
       }
     },
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    // Content changes rarely; explicit invalidation on admin save keeps UI
+    // fresh without refetch storms on every mount/focus (staleTime 0 +
+    // focus-refetch caused repeated requests and perceived endless loading).
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
     refetchOnMount: true,
   });
 

@@ -51,7 +51,7 @@ export const FAQSection = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, ease: "power2.out" }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
             className="text-xl sm:text-2xl font-semibold text-foreground mb-4"
           >
             <span className="text-gradient">Frequently Asked Questions</span>
@@ -69,7 +69,7 @@ export const FAQSection = () => {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, ease: "power2.out" }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
             >
               <button
                 className="w-full flex items-center justify-between p-5 text-left hover:bg-[var(--secondary)]/30 transition-colors"

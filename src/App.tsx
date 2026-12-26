@@ -10,6 +10,7 @@ import { DynamicMeta } from "@/components/DynamicMeta";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { PageLoader } from "@/components/PageLoader";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Services from "./pages/Services";
@@ -46,14 +47,17 @@ import CareerSettingsAdmin from "./pages/admin/CareerSettings";
 import JobOpeningsAdmin from "./pages/admin/JobOpenings";
 import NotFound from "./pages/NotFound";
 
-// Configure QueryClient with aggressive cache invalidation for instant admin updates
+// QueryClient defaults: short-lived cache + no focus refetch storms.
+// (staleTime 0 + refetchOnWindowFocus caused repeated requests on every
+// mount/focus across the app; explicit invalidation on mutations still
+// guarantees fresh admin data after saves.)
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 0, // Always consider data stale to fetch fresh content
+      staleTime: 30_000,
       gcTime: 1000 * 60 * 5, // Keep unused data in cache for 5 minutes
-      refetchOnWindowFocus: true, // Refetch when user returns to tab
-      refetchOnMount: true, // Always refetch on component mount
+      refetchOnWindowFocus: false,
+      refetchOnMount: true,
       retry: 1, // Retry once on failure
     },
   },
@@ -70,6 +74,7 @@ const App = () => (
           <PageLoader />
           <DynamicMeta />
           <GoogleAnalytics />
+          <ErrorBoundary>
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/about" element={<About />} />
@@ -256,6 +261,7 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </ErrorBoundary>
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>

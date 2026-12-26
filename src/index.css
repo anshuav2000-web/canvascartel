@@ -412,14 +412,6 @@
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-8px); }
 }
-@keyframes logoOrbit {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-@keyframes logoOrbitReverse {
-  0% { transform: rotate(360deg); }
-  100% { transform: rotate(0deg); }
-}
 @keyframes loadingBar {
   0% { transform: translateX(-120%); width: 40%; }
   50% { width: 60%; }
@@ -428,7 +420,16 @@
 .animate-pulse-logo { animation: logoPulse 1.8s ease-in-out infinite; }
 .animate-logo-float { animation: logoFloat 2.4s ease-in-out infinite; }
 .animate-logo-spin { animation: logoPulse 1.8s ease-in-out infinite; }
-.animate-logo-orbit { animation: logoOrbit 1.4s linear infinite; }
-.animate-logo-orbit-reverse { animation: logoOrbitReverse 2.2s linear infinite; }
 .animate-loading-bar { animation: loadingBar 1.2s ease-in-out infinite; }
 .animate-pulse-slow { animation: pulse 2.8s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+/* Respect reduced-motion: no pulsing/floating/sliding loader motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-logo,
+  .animate-logo-float,
+  .animate-logo-spin,
+  .animate-loading-bar,
+  .animate-pulse-slow {
+    animation: none;
+  }
+}

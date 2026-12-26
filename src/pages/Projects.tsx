@@ -89,8 +89,10 @@ const Projects = () => {
                   >
                     <div className="absolute inset-0 bg-background/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                       <Button variant="gradient" size="sm" className="h-11 !py-3" asChild>
-                        View Project
-                        <ExternalLink className="ml-2 h-3 w-3 sm:h-4 sm:w-4" />
+                        <span className="inline-flex items-center">
+                          View Project
+                          <ExternalLink className="ml-2 h-3 w-3 sm:h-4 sm:w-4" />
+                        </span>
                       </Button>
                     </div>
                   </div>

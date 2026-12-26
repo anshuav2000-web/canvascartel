@@ -9,7 +9,7 @@ import {
   DollarSign, 
   Clock,
   MessageSquare,
-  Lighthouse,
+  Lightbulb,
   Briefcase,
   Video,
   Workflow
@@ -34,7 +34,7 @@ const steps = [
 const businessTypeOptions = [
   { value: "startup", label: "Startup", icon: Rocket },
   { value: "sme", label: "SME", icon: Briefcase },
-  { value: "enterprise", label: "Enterprise", icon: Lighthouse },
+  { value: "enterprise", label: "Enterprise", icon: Lightbulb },
   { value: "creator", label: "Creator", icon: Sparkles },
 ];
 
@@ -90,6 +90,7 @@ const StepQuestion = ({
   optionLabels: string[]; 
 }) => {
   const [isHovered, setIsHovered] = useState(false);
+  const StepIcon = steps.find(s => s.id === step)?.icon ?? Sparkles;
 
   return (
     <div className="space-y-4">
@@ -114,7 +115,7 @@ const StepQuestion = ({
             `}
           >
             <div className="text-lg mb-1">
-              {steps.find(s => s.id === step)?.icon ?? Sparkles}
+              <StepIcon className="h-5 w-5" />
             </div>
             <span className="font-medium text-foreground">{label}</span>
           </button>

@@ -25,11 +25,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Fail-closed: any error/empty result means NOT admin.
   const checkAdminRole = async (userId: string): Promise<boolean> => {
     try {
-      const { data, error } = await supabase
+      // Bounded wait: a stalled backend/network must never trap the app in
+      // an endless auth-loading state. Timeout = fail-closed (not admin).
+      const query = supabase
         .from('user_roles')
         .select('role')
         .eq('user_id', userId)
         .eq('role', 'admin');
+      const timeout = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('admin-check-timeout')), 8000)
+      );
+      const { data, error } = await Promise.race([query, timeout]);
       if (error) throw error;
       const admin = !!data && data.length > 0;
       setIsAdmin(admin);
@@ -42,34 +48,45 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     let cancelled = false;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, sess) => {
-        setSession(sess);
-        setUser(sess?.user ?? null);
+    let deferTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const resolveSession = async (sess: Session | null) => {
+      setSession(sess);
+      setUser(sess?.user ?? null);
+      try {
         if (sess?.user) {
           await checkAdminRole(sess.user.id);
         } else {
           setIsAdmin(false);
         }
+      } finally {
         if (!cancelled) setLoading(false);
+      }
+    };
+
+    // Never await Supabase calls inside onAuthStateChange: awaiting there can
+    // deadlock supabase-js's auth lock (token refresh/getSession then hang
+    // forever, leaving `loading` stuck true). Defer resolution out of the
+    // callback instead.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, sess) => {
+        if (deferTimer) clearTimeout(deferTimer);
+        deferTimer = setTimeout(() => { void resolveSession(sess); }, 0);
       }
     );
 
     // INITIAL_SESSION also fires on subscribe; getSession covers any missed edge.
-    supabase.auth.getSession().then(async ({ data: { session: sess } }) => {
-      if (cancelled) return;
-      setSession(sess);
-      setUser(sess?.user ?? null);
-      if (sess?.user) {
-        await checkAdminRole(sess.user.id);
-      } else {
-        setIsAdmin(false);
-      }
-      if (!cancelled) setLoading(false);
-    });
+    supabase.auth.getSession()
+      .then(({ data: { session: sess } }) => {
+        if (!cancelled) void resolveSession(sess);
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
       cancelled = true;
+      if (deferTimer) clearTimeout(deferTimer);
       subscription.unsubscribe();
     };
   }, []);

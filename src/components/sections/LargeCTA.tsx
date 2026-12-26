@@ -42,7 +42,7 @@ export const LargeCTA = () => {
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: "power2.out" }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
             className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold mb-6 leading-tight"
           >
             Ready to Build Something <span className="text-gradient">Amazing?</span>
@@ -52,7 +52,7 @@ export const LargeCTA = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: "power2.out", delay: 0.2 }}
+            transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
             className="text-lg sm:text-xl text-white/80 max-w-2xl mx-auto mb-8"
           >
             Let's create a brand that people remember. Get your free consultation and quote today.
@@ -62,7 +62,7 @@ export const LargeCTA = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: "power2.out", delay: 0.3 }}
+            transition={{ duration: 0.8, ease: "easeOut", delay: 0.3 }}
             className="flex flex-col sm:flex-row gap-4 justify-center mb-8"
           >
             <Button
@@ -90,7 +90,7 @@ export const LargeCTA = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: "power2.out", delay: 0.4 }}
+            transition={{ duration: 0.8, ease: "easeOut", delay: 0.4 }}
             onSubmit={handleSubmit}
             className="max-w-md mx-auto"
           >

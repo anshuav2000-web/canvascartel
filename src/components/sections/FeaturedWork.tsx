@@ -132,7 +132,7 @@ export const FeaturedWork = () => {
         y: y * 0.3,
         scale: 1 + Math.abs(x) / 200,
         duration: 0.3,
-        ease: "power2.out",
+        ease: "easeOut",
         overwrite: true,
       });
     });
@@ -143,7 +143,7 @@ export const FeaturedWork = () => {
         y: 0,
         scale: 1,
         duration: 0.6,
-        ease: "power2.out",
+        ease: "easeOut",
         overwrite: true,
       });
     });
@@ -162,7 +162,7 @@ export const FeaturedWork = () => {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, ease: "power2.out" }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
           className="text-xl sm:text-2xl font-semibold text-foreground mb-4"
         >
           <span className="text-gradient">Featured Work</span>
@@ -205,7 +205,7 @@ export const FeaturedWork = () => {
               initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, ease: "power2.out", delay: index * 0.1 }}
+              transition={{ duration: 0.6, ease: "easeOut", delay: index * 0.1 }}
               onMouseEnter={() => setHoveredProject(project.id)}
               onMouseLeave={() => setHoveredProject(null)}
               onClick={() => {

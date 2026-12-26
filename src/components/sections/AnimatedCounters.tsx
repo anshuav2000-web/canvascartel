@@ -49,7 +49,7 @@ export const AnimatedCounters = () => {
               initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, ease: "power2.out", delay: index * 0.1 }}
+              transition={{ duration: 0.6, ease: "easeOut", delay: index * 0.1 }}
               className="relative text-center"
             >
               <div className="w-12 h-12 rounded-xl bg-gradient-to-br to-50% from-gradient flex items-center justify-center mx-auto mb-3" style={{
@@ -63,7 +63,7 @@ export const AnimatedCounters = () => {
                   initial={{ opacity: 0, scale: 0.9 }}
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.8, ease: "power2.out" }}
+                  transition={{ duration: 0.8, ease: "easeOut" }}
                   className="text-4xl sm:text-5xl lg:text-6xl font-display font-bold text-gradient mb-2"
                 >
                   {counter.value}

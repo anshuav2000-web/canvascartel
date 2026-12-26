@@ -4,6 +4,10 @@ import brandLogo from "@/assets/brand-logo.png";
 import { useSiteContent, FooterContent, defaultFooterContent } from "@/hooks/useSiteContent";
 import { useThemeLogo } from "@/hooks/useThemeLogo";
 
+interface HeaderFooterContent {
+  footer: FooterContent;
+}
+
 // Social icon mapping
 const socialIconMap = {
   Instagram: Instagram,

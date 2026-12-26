@@ -59,7 +59,7 @@ export const IndustriesTabs = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, ease: "power2.out" }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
             className="text-xl sm:text-2xl font-semibold text-foreground mb-4"
           >
             <span className="text-gradient">Industries We Serve</span>
@@ -105,7 +105,7 @@ export const IndustriesTabs = () => {
               initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, ease: "power2.out" }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
               className={`relative rounded-2xl p-5 cursor-pointer transition-all duration-300 ${
                 activeIndustry === industry.id
                   ? "bg-gradient-to-br to-50% from-gradient ring-2 ring-primary"

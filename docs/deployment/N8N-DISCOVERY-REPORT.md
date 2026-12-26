@@ -1,0 +1,57 @@
+# n8n Discovery Report (read-only — nothing created or modified)
+
+Date basis: live probes this session. Production untouched; no workflow touched.
+
+## Verified facts
+1. **Coolify (189.72.191.222) inventory:** 2 Supabase services (both `running:healthy`),
+   10 applications (incl. our new `canvascartel`, `running:healthy`) — **no n8n
+   application or service exists in Coolify** on this server.
+2. **Direct port probe:** `http://189.72.191.222:5678` → **unreachable** (HTTP 000).
+   No n8n listener on the default port on this server.
+3. **Existing n8n is elsewhere:** `n8n.canvascartel.in` A → **72.62.240.208** (a
+   different server — the same host the old deleted Coolify scripts pointed at).
+   `https://n8n.canvascartel.in/` → **HTTP 200**, page title “n8n.io - Workflow
+   Automation” — a live n8n instance. (Full webhook URLs/paths never probed or printed.)
+4. **Staging Edge reachability (network level):** the staging Edge Runtime reaches the
+   internet via its public HTTPS URL; `https://n8n.canvascartel.in` answers TLS/HTTPS 200
+   from this PC — the same path the Edge Function will use (public URL, not docker-internal).
+5. **Contract compatibility (from code):** Edge sends `POST https` with
+   `X-Webhook-Secret`, `Idempotency-Key: <lead_id>:webhook`, payload
+   `{id,name,email,phone,company,service,budget,message,source,page_url,submitted_at}`,
+   10s timeout, at-least-once with outbox retry. n8n webhook node supports Header Auth
+   and immediate response — compatible **if** the workflow is configured as in §6.
+
+## Assumptions (NOT verified — need owner eyes on the n8n instance)
+- Workflows/topology/auth of the existing instance at 72.62.240.208 (no access attempted,
+  no login tried). Whether a lead-intake workflow exists there, its auth (likely none —
+  URL-as-secret from the old browser era), payload expectations, and dedup behaviour are **unknown**.
+- Whether an unmanaged n8n container also runs on the 189 server (not in Coolify inventory,
+  port 5678 unreachable — an internal-only container cannot be ruled out from here;
+  owner `docker ps` check in §7 settles it in 10 seconds).
+- TLS validity beyond the probe (200 with verification on — curl verified chain ✔).
+
+## Answers (per task §5)
+1. **Existing n8n Coolify app/service:** none on this server (verified via API inventory).
+2. **Container health:** n/a here; the instance at `n8n.canvascartel.in` (other server) responds 200 ✔.
+3. **Staging Edge → n8n reachability:** via public HTTPS ✔ (same path verified from this PC; final proof at E2E).
+4. **Suitable staging webhook workflow already exists?** Unknown — no evidence of one; existing workflow(s) serve production traffic and must not be repurposed.
+5. **Authentication compatibility:** existing workflow likely unauthenticated (legacy pattern) → **mismatch** with required `X-Webhook-Secret` header auth; new staging workflow must use Header Auth.
+6. **New dedicated staging workflow needed?** **Yes** — create a separate workflow in the existing instance (no new container).
+7. **Owner actions for URL+secret (no chat-glass values):** in n8n create the staging workflow (steps §6), copy its **production-mode** webhook URL into local `.env.staging.edge.local` (`N8N_WEBHOOK_URL`) and the same secret value into n8n Header Auth credential + Coolify staging edge env at deploy time. The generated `N8N_WEBHOOK_SECRET` already sits in the local edge file — paste that identical value into the n8n credential on your machine.
+8. **Network/DNS/TLS blockers:** none found for HTTPS path. n8n must respond within 10s → configure webhook node “Respond: Immediately” and dedup downstream on payload `id` (static-data/DB lookup node) so retries are no-ops.
+
+## 6. Owner n8n staging workflow checklist (existing instance, new workflow only)
+1. n8n UI (https://n8n.canvascartel.in) → Workflows → **Create new** “CanvasCartel Staging Leads”.
+2. Webhook node: Method POST · **Authentication: Header Auth** (create credential: header `X-Webhook-Secret`, value = local edge-file secret) · Respond: **Immediately**.
+   ⚠️ Use the **production URL** shown after activating the workflow — the `/webhook-test/` URL only listens while the editor executes.
+3. Dedup step: check payload `id` against previously processed ids (e.g. n8n Static Data or a DB/table lookup) → stop if seen.
+4. Downstream: map `name/email/phone/company/service/budget/message/source/page_url/submitted_at` to actions (CRM/mail/etc. as today’s prod workflow does — mirror logic, don’t edit the prod workflow).
+5. **Activate** the workflow. Report back only: workflow name + active Y/N + auth type set (never URLs with paths in chat beyond host).
+
+## 7. Optional server confirmation (owner, 10s, on 189 Coolify server shell)
+```bash
+docker ps --format '{{.Names}} | {{.Ports}}' | grep -i n8n || echo "no n8n container on this server"
+```
+Expect “no n8n container” — confirming the instance lives only on 72.62.240.208.
+
+**Stopped. No container/workflow created or modified, no env changed, Edge Function not deployed.**

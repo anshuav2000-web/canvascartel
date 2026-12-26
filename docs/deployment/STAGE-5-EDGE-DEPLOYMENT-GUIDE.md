@@ -45,10 +45,13 @@ both compatible with self-hosted Edge Runtime. APIs used: `Deno.env.get`,
 Exposure checks done: env files gitignored (`.env.*`) ✔; git diff secret-pattern count **0** ✔; function contains env *names* only ✔; no `VITE_` secret vars ✔.
 
 ## 3. Verified deployment method
-**UNRESOLVED pending §4 inspection outputs** (deliberately not guessed). Decision tree:
-- **Method A — Studio UI:** if the staging Studio (running container) exposes Edge Functions editor that offers deploy for this runtime → use it (paste file contents, set env in Coolify edge service, redeploy).
-- **Method B — Functions-volume copy:** if edge-runtime mounts a host functions directory (from §4 mount output) → backup that dir, copy `submit-inquiry/`, restart **only** the edge-runtime service via Coolify.
-CLI `functions deploy` is **not** usable here (verified: remote-only linked-project model, no URL target in v3.8.0).
+**Method still UNRESOLVED pending §4 mount/Studio inspection** (deliberately not guessed). Verified so far via Coolify API (read-only):
+- Staging stack = service `supabase-xv1kjh2tk6lxc3tqsdmwq8nd` (uuid `xv1kjh2tk6lxc3tqsdmwq8nd`, the sslip host); 109 platform env vars present incl. `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLIC_URL` (names verified, values never printed).
+- **All custom Edge secrets MISSING from the staging service env:** `TURNSTILE_SECRET_KEY`, `ATTEMPT_HASH_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `ADMIN_NOTIFICATION_EMAIL`, `ALLOWED_ORIGINS` — must be added (values from local `.env.staging.edge.local`) before deploy; `ATTEMPT_HASH_KEY` local value must match Coolify exactly (hash-compare at deploy time).
+- Decision tree once §4 outputs return:
+  - **Method A — Studio UI:** if Studio exposes a working Edge Functions deploy for this runtime → use it (paste file, set env, redeploy).
+  - **Method B — Functions-volume copy:** if edge-runtime mounts a host functions directory → backup, copy `submit-inquiry/`, restart **only** edge-runtime via Coolify.
+CLI `functions deploy` is **not** usable here (verified: remote-only linked-project model, no URL target in v3.8.0). `db dump` via CLI also needs Docker (absent locally) — deployment inspection is owner-run on the server (§4).
 
 ## 4. Owner read-only inspection (run on server; paste outputs — names/paths/versions only, NO env values)
 ```bash

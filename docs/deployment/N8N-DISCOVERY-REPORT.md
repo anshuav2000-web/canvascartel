@@ -55,3 +55,15 @@ docker ps --format '{{.Names}} | {{.Ports}}' | grep -i n8n || echo "no n8n conta
 Expect “no n8n container” — confirming the instance lives only on 72.62.240.208.
 
 **Stopped. No container/workflow created or modified, no env changed, Edge Function not deployed.**
+
+## API inspection addendum (owner-provided n8n API key, read-only)
+Key stored only in local gitignored `.env.n8n.local` (never printed). Public API `GET /workflows` (first 100) + detail reads for the two Canvas Cartel lead workflows. Webhook paths/values never retrieved for reporting (presence booleans only).
+
+Verified:
+- **“Canvas Cartel Lead to WhatsApp AI Automation” — ACTIVE** (21 nodes): three entry webhooks — `Clients leads Webhook`, `WhatsApp Webhook`, `Career Webhook` — all POST, **authentication = none**, response mode unset (n8n default: respond after last node). Downstream: LangChain AI agents (Gemini/Ollama), Redis chat memory, Evolution API WhatsApp sends, Google Sheets append. **Compatibility verdict: DO NOT point staging Edge at this workflow** — (a) no header auth, (b) AI processing before response will breach our 10s timeout (timeouts would be logged as failures + outbox retries would duplicate downstream AI/WhatsApp sends), (c) it is the production intake.
+- **“Canvas Cartel - Lead Intake (Starter)” — INACTIVE** (3 nodes): `Lead Intake Webhook` (POST, no auth, responseMode=lastNode) → HTTP Request “Import to Local Lead Workbook” → Respond to Webhook. A skeleton only — no dedup node visible, no auth. Could be adapted by owner into the staging workflow, but as-is it matches neither our auth nor timeout contract.
+- No workflow named for staging was found in the first 100 (list may paginate further — count beyond 100 unverified).
+
+**Conclusion unchanged, now evidence-based:** create a NEW dedicated staging workflow in this instance (Header Auth `X-Webhook-Secret`, responseMode=immediately, dedup on payload `id` before any external sends), activate it, and put its production-mode URL into local `.env.staging.edge.local` (`N8N_WEBHOOK_URL`) + Coolify edge env at deploy time. Existing production workflow untouched.
+
+**Stopped. No container/workflow created or modified, no env changed, Edge Function not deployed.**

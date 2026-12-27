@@ -200,10 +200,12 @@ export const Navbar = () => {
 
           {/* Mobile: Hamburger Menu */}
           <button
-            className="lg:hidden p-2.5 -mr-2 cursor-pointer rounded-xl transition-all duration-300"
-            onClick={() => setIsOpen(!isOpen)}
+            type="button"
+            className="lg:hidden relative z-[60] p-3 -mr-2 cursor-pointer rounded-xl transition-all duration-300 touch-manipulation"
+            onClick={() => setIsOpen((v) => !v)}
             aria-label={isOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={isOpen}
+            aria-controls="mobile-nav-menu"
             style={{
               background: 'radial-gradient(ellipse at center, hsl(0,85%,55% / 0.08) 0%, transparent 70%)',
             }}
@@ -217,78 +219,56 @@ export const Navbar = () => {
         </div>
       </div>
 
-      {/* Mobile Menu - Full Screen Overlay with staggered animation */}
-      <div
-        className={cn(
-          "lg:hidden transition-all duration-500 ease-out",
-          isOpen 
-            ? "opacity-100 visible max-h-[100vh] pt-8" 
-            : "opacity-0 invisible max-h-0 overflow-hidden"
-        )}
-      >
-        <div className="container mx-auto px-4 sm:px-6 py-6 flex flex-col gap-1">
-          {header.navLinks.map((link, index) => (
-            <Link
-              key={link.id}
-              to={link.path}
-              className={cn(
-                "text-lg font-medium py-4 px-4 rounded-xl transition-all duration-200 flex items-center gap-3 group",
-                location.pathname === link.path 
-                  ? "text-white bg-gradient-to-r from-[#3a2a1a]/20 to-[#2a1a0a]/20 border border-[#3a2a1a]/40" 
-                  : "text-[#f0e8e0] hover:text-white hover:bg-secondary/30"
-              )}
-              style={{ 
-                transitionDelay: getStaggerDelay(index),
-                position: 'relative',
-              }}
-            >
-              <span className={cn(
-                "absolute left-0 top-1 bottom-1 w-0.5 rounded-full transition-all duration-300",
-                location.pathname === link.path 
-                  ? "bg-gradient-to-b from-[#ff6b4a] to-[#ff8a6a]" 
-                  : "bg-[#ff6b4a]/30 group-hover:from-[#ff6b4a] group-hover:to-[#ff8a6a]"
-              )} 
-              />
-              <ChevronRight className={cn(
-                "h-4 w-4 transition-transform duration-300 group-hover:translate-x-1",
-                location.pathname === link.path && "text-transparent"
-              )} />
-              <span className="relative z-10">{link.name}</span>
-            </Link>
-          ))}
-          
-          <div className="mt-4 pt-4 border-t border-[#1a1010]/30">
-            <Button 
-              variant="gradient" 
-              className="w-full justify-center h-12 text-base font-semibold"
-              onClick={() => {
-                setIsOpen(false);
-                navigate(header.ctaLink);
-              }}
-            >
-              {header.ctaText}
-              <ChevronRight className="h-5 w-5" />
-            </Button>
-          </div>
+      {/* Mobile Menu */}
+      {isOpen && (
+        <div id="mobile-nav-menu" className="lg:hidden border-t border-[#1a1010]/40 bg-[#0a0404]/98 backdrop-blur-2xl">
+          <div className="container mx-auto px-4 sm:px-6 py-5 flex flex-col gap-1 max-h-[calc(100svh-4rem)] overflow-y-auto">
+            {header.navLinks.map((link) => (
+              <Link
+                key={link.id}
+                to={link.path}
+                onClick={() => setIsOpen(false)}
+                className={cn(
+                  "text-lg font-medium py-4 px-4 rounded-xl transition-all duration-200 flex items-center gap-3",
+                  location.pathname === link.path
+                    ? "text-white bg-white/5 border border-white/10"
+                    : "text-[#f0e8e0] hover:text-white hover:bg-white/5"
+                )}
+              >
+                <ChevronRight className="h-4 w-4 shrink-0" />
+                <span>{link.name}</span>
+              </Link>
+            ))}
 
-          {/* Mobile Theme Toggle */}
-          <button
-            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-            className="mt-3 flex items-center justify-center gap-2 p-3 rounded-xl transition-all duration-300 cursor-pointer text-[#f0e8e0]"
-            aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            style={{
-              background: 'radial-gradient(ellipse at center, hsl(0,85%,55% / 0.05) 0%, transparent 70%)',
-            }}
-          >
-            <span className="text-sm">{resolvedTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-            {resolvedTheme === 'dark' ? (
-              <Sun className="h-4 w-4 text-amber-500" />
-            ) : (
-              <Moon className="h-4 w-4 text-blue-500" />
-            )}
-          </button>
+            <div className="mt-4 pt-4 border-t border-[#1a1010]/30">
+              <Button
+                variant="gradient"
+                className="w-full justify-center h-12 text-base font-semibold"
+                onClick={() => {
+                  setIsOpen(false);
+                  navigate(header.ctaLink);
+                }}
+              >
+                {header.ctaText}
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <button
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              className="mt-3 flex items-center justify-center gap-2 p-3 rounded-xl transition-all duration-300 text-[#f0e8e0] hover:bg-white/5"
+              aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              <span className="text-sm">{resolvedTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+              {resolvedTheme === 'dark' ? (
+                <Sun className="h-4 w-4 text-amber-500" />
+              ) : (
+                <Moon className="h-4 w-4 text-blue-500" />
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </nav>
   );
 };

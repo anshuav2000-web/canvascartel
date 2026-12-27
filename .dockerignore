@@ -10,11 +10,9 @@ yarn-error.log
 # Build output
 dist
 
-# Environment files
+# Environment files (all local env files excluded from build context)
 .env
-.env.local
-.env.production
-.env.development
+.env.*
 
 # IDE
 .vscode

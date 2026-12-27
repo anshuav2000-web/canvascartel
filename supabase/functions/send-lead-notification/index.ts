@@ -6,8 +6,8 @@ import { getIntegrationConfig } from "../_shared/integrationConfig.ts";
 async function getResendConfig() {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const key = (await getIntegrationConfig(admin, "RESEND_API_KEY")).value;
-  const from = (await getIntegrationConfig(admin, "RESEND_FROM")).value || "Canvas Cartel <hello@canvascartel.com>";
-  const to = (await getIntegrationConfig(admin, "ADMIN_NOTIFICATION_EMAIL")).value || "canvascartel.creative@gmail.com";
+  const from = (await getIntegrationConfig(admin, "RESEND_FROM")).value || "Canvas Cartel <hello@canvascartel.in>";
+  const to = (await getIntegrationConfig(admin, "ADMIN_NOTIFICATION_EMAIL")).value;
   return { resend: key ? new Resend(key) : null, from, to };
 }
 
@@ -37,10 +37,19 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Sending lead notification for:", { name, email, adminEmail });
 
+    const { resend, from, to: configuredAdminEmail } = await getResendConfig();
+    if (!resend) {
+      return new Response(JSON.stringify({ success: false, error: "Email delivery is not configured" }), {
+        status: 503,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+    const adminRecipient = configuredAdminEmail || adminEmail;
+
     // Send notification to admin
     const adminEmailResponse = await resend.emails.send({
-      from: "Leads <onboarding@resend.dev>",
-      to: [adminEmail],
+      from: from,
+      to: [adminRecipient],
       subject: `New Lead: ${name} from ${company || "N/A"}`,
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -71,7 +80,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send confirmation to the lead
     const leadEmailResponse = await resend.emails.send({
-      from: "Thank You <team@canvascartel.in>",
+      from: from,
       to: [email],
       subject: "Thank You for Showing Interest!",
       html: `

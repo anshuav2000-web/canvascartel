@@ -1,4 +1,4 @@
-project_id = "dsuvcvbtxdftlbhuvsnv"
+project_id = "xv1kjh2tk6lxc3tqsdmwq8nd" # Self-hosted Coolify Supabase (production); was old Cloud ref
 
 [functions.send-lead-notification]
 verify_jwt = false

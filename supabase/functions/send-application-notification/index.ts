@@ -6,7 +6,7 @@ import { getIntegrationConfig } from "../_shared/integrationConfig.ts";
 async function getResendConfig() {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const key = (await getIntegrationConfig(admin, "RESEND_API_KEY")).value;
-  const from = (await getIntegrationConfig(admin, "RESEND_FROM")).value || "Canvas Cartel <careers@canvascartel.com>";
+  const from = (await getIntegrationConfig(admin, "RESEND_FROM")).value || "Canvas Cartel <careers@canvascartel.in>";
   const adminEmail = (await getIntegrationConfig(admin, "ADMIN_NOTIFICATION_EMAIL")).value;
   return { resend: key ? new Resend(key) : null, from, adminEmail };
 }
@@ -49,10 +49,19 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Sending application notification for:", { name, email, position, adminEmail });
 
+    const { resend, from, adminEmail: configuredAdminEmail } = await getResendConfig();
+    if (!resend) {
+      return new Response(JSON.stringify({ success: false, error: "Email delivery is not configured" }), {
+        status: 503,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+    const adminRecipient = configuredAdminEmail || adminEmail;
+
     // Send notification to admin/HR
     const adminEmailResponse = await resend.emails.send({
-      from: "Career <onboarding@resend.dev>",
-      to: [adminEmail || "canvascartel.creative@gmail.com"],
+      from: from,
+      to: [adminRecipient],
       subject: `New Job Application: ${name} for ${position}`,
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -88,7 +97,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send confirmation to the applicant
     const applicantEmailResponse = await resend.emails.send({
-      from: "Career <team@canvascartel.in>",
+      from: from,
       to: [email],
       subject: "Application Received - Thank You!",
       html: `

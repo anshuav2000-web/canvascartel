@@ -120,7 +120,7 @@ export function LeadSuccessPopup({ open, name, serviceValue, serviceLabel, onClo
   const displayServiceLabel = (serviceLabel || service.label || "General Enquiry").trim();
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <style>{`
         @keyframes ccPopupFade { from { opacity: 0 } to { opacity: 1 } }
         @keyframes ccPopupScale { from { opacity: 0; transform: translateY(12px) scale(.96) } to { opacity: 1; transform: translateY(0) scale(1) } }
@@ -139,7 +139,7 @@ export function LeadSuccessPopup({ open, name, serviceValue, serviceLabel, onClo
       />
 
       <div
-        className="cc-popup-panel cc-glow relative z-10 w-full max-w-[560px] overflow-y-auto rounded-[20px] border border-red-600/70 bg-[#0a0a0a] px-6 py-7 text-center sm:px-10 sm:py-9"
+        className="cc-popup-panel cc-glow relative z-10 mx-auto my-auto w-full max-w-[560px] overflow-y-auto rounded-[20px] border border-red-600/70 bg-[#0a0a0a] px-6 py-7 text-center sm:px-10 sm:py-9"
         style={{ animation: "ccPopupScale .32s cubic-bezier(.16,1,.3,1), ccGlowPulse 3s ease-in-out .4s infinite", maxHeight: "calc(100svh - 2rem)" }}
       >
         <button

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, type CSSProperties } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Sparkles, ChevronRight, Sun, Moon } from "lucide-react";
@@ -93,13 +93,13 @@ export const Navbar = () => {
     <nav
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-500",
-        scrolled 
+        scrolled || isOpen
           ? "bg-[#0a0404]/95 backdrop-blur-2xl border-b border-[#1a1010]/40 shadow-2xl shadow-black/30"
           : "bg-transparent border-b border-transparent"
       )}
       style={{
         "--scroll-direction": scrollDirection === 'up' ? '1' : '-1',
-      } as CSSProperties}
+      }}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20 md:h-24 lg:h-28">
@@ -142,7 +142,7 @@ export const Navbar = () => {
                           let width = 0;
                           const timer = setInterval(() => {
                             width += 12;
-                            (after as HTMLElement).style.width = width + 'px';
+                            after.style.width = width + 'px';
                             if (width >= 80) clearInterval(timer);
                           }, 16);
                         }, 50);
@@ -153,7 +153,7 @@ export const Navbar = () => {
                     const el = e.currentTarget;
                     const after = el.querySelector(':scope .after:last-child');
                     if (after) {
-                      (after as HTMLElement).style.width = '0px';
+                      after.style.width = '0px';
                     }
                   }}
                 >
@@ -292,4 +292,3 @@ export const Navbar = () => {
     </nav>
   );
 };
-

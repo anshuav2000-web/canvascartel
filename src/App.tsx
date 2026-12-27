@@ -9,7 +9,6 @@ import { DynamicFavicon } from "@/components/DynamicFavicon";
 import { DynamicMeta } from "@/components/DynamicMeta";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { ScrollToTop } from "@/components/ScrollToTop";
-import { PageLoader } from "@/components/PageLoader";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Services from "./pages/Services";
@@ -68,7 +67,6 @@ const App = () => (
         <DynamicFavicon />
         <BrowserRouter>
           <ScrollToTop />
-          <PageLoader />
           <DynamicMeta />
           <GoogleAnalytics />
           <Routes>

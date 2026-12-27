@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -6,15 +6,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail, KeyRound } from 'lucide-react';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 
 const emailSchema = z.string().email('Please enter a valid email address');
 const passwordSchema = z.string().min(12, 'Password must be at least 12 characters');
 
+type ResetMethod = 'link' | 'otp';
+
 export default function Auth() {
   const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [resetMethod, setResetMethod] = useState<ResetMethod>('link');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -37,30 +42,83 @@ export default function Auth() {
     }
   };
 
+  const getSiteUrl = () => (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, '');
+
+  const handleSendReset = async () => {
+    try {
+      emailSchema.parse(email);
+    } catch (error) {
+      if (error instanceof z.ZodError) toast.error(error.errors[0].message);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${getSiteUrl()}/reset-password`,
+      });
+      if (error) {
+        toast.error('Unable to send reset email. Please try again shortly.');
+        return;
+      }
+
+      if (resetMethod === 'otp') {
+        setOtpSent(true);
+        toast.success('If an account exists for that email, a reset code/link has been sent.');
+      } else {
+        toast.success('If an account exists for that email, a password reset link is on its way.');
+        setIsForgotPassword(false);
+        setResetMethod('link');
+        setOtpSent(false);
+        setOtpCode('');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    try {
+      emailSchema.parse(email);
+    } catch (error) {
+      if (error instanceof z.ZodError) toast.error(error.errors[0].message);
+      return;
+    }
+
+    const token = otpCode.trim();
+    if (!token) {
+      toast.error('Enter the code from your email.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email,
+        token,
+        type: 'recovery',
+      });
+
+      if (error) {
+        toast.error('Invalid or expired code. Please try again or request a new one.');
+        return;
+      }
+
+      toast.success('Code verified. Set your new password.');
+      navigate('/reset-password');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (isForgotPassword) {
-      try {
-        emailSchema.parse(email);
-      } catch (error) {
-        if (error instanceof z.ZodError) toast.error(error.errors[0].message);
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (error) {
-          toast.error('Unable to send a reset link. Please try again shortly.');
-        } else {
-          toast.success('If an account exists for that email, a password reset link is on its way.');
-          setIsForgotPassword(false);
-        }
-      } finally {
-        setLoading(false);
+      if (resetMethod === 'otp' && otpSent) {
+        await handleVerifyOtp();
+      } else {
+        await handleSendReset();
       }
       return;
     }
@@ -88,6 +146,13 @@ export default function Auth() {
     }
   };
 
+  const resetForgotState = () => {
+    setIsForgotPassword(false);
+    setResetMethod('link');
+    setOtpSent(false);
+    setOtpCode('');
+  };
+
   return (
     <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
       <div className="w-full max-w-md">
@@ -98,7 +163,7 @@ export default function Auth() {
             </CardTitle>
             <CardDescription className="text-muted-foreground">
               {isForgotPassword
-                ? 'Enter your email and we’ll send a secure reset link.'
+                ? 'Choose how you want to reset your password.'
                 : 'Sign in to access the admin panel'}
             </CardDescription>
           </CardHeader>
@@ -110,9 +175,32 @@ export default function Auth() {
                     type="button"
                     variant="link"
                     className="h-auto px-0 text-sm"
-                    onClick={() => setIsForgotPassword(true)}
+                    onClick={() => { setIsForgotPassword(true); setResetMethod('link'); setOtpSent(false); setOtpCode(''); }}
                   >
                     Forgot password?
+                  </Button>
+                </div>
+              )}
+
+              {isForgotPassword && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={resetMethod === 'link' ? 'default' : 'outline'}
+                    className="w-full"
+                    onClick={() => { setResetMethod('link'); setOtpSent(false); setOtpCode(''); }}
+                  >
+                    <Mail className="h-4 w-4 mr-2" />
+                    Email link
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={resetMethod === 'otp' ? 'default' : 'outline'}
+                    className="w-full"
+                    onClick={() => { setResetMethod('otp'); }}
+                  >
+                    <KeyRound className="h-4 w-4 mr-2" />
+                    OTP code
                   </Button>
                 </div>
               )}
@@ -129,26 +217,47 @@ export default function Auth() {
                 />
               </div>
 
-              {!isForgotPassword && <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
+              {isForgotPassword && resetMethod === 'otp' && otpSent && (
+                <div className="space-y-2">
+                  <Label htmlFor="otp-code">Verification code</Label>
                   <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="bg-secondary/50 border-border/50 pr-10"
+                    id="otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="Enter the code from your email"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    className="bg-secondary/50 border-border/50"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+                  <p className="text-xs text-muted-foreground">
+                    Enter the recovery code from your email. If your email only contains a link, use the “Email link” option instead.
+                  </p>
                 </div>
-              </div>}
+              )}
+
+              {!isForgotPassword && (
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="********"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="bg-secondary/50 border-border/50 pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <Button
                 type="submit"
@@ -159,18 +268,30 @@ export default function Auth() {
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : isForgotPassword ? (
-                  'Send reset link'
+                  resetMethod === 'otp' ? (otpSent ? 'Verify code' : 'Send code') : 'Send reset link'
                 ) : (
                   'Sign In'
                 )}
               </Button>
+
+              {isForgotPassword && resetMethod === 'otp' && otpSent && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={loading}
+                  onClick={handleSendReset}
+                >
+                  Resend code
+                </Button>
+              )}
             </form>
 
             {isForgotPassword && (
               <div className="mt-6 text-center">
                 <button
                   type="button"
-                  onClick={() => setIsForgotPassword(false)}
+                  onClick={resetForgotState}
                   className="text-sm text-muted-foreground hover:text-primary transition-colors"
                 >
                   Back to sign in

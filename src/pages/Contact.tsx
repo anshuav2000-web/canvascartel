@@ -7,6 +7,8 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { useSiteContent, ContactContent, defaultContactContent } from "@/hooks/useSiteContent";
+import { supabase } from "@/integrations/supabase/client";
+import { LeadSuccessPopup } from "@/components/contact/LeadSuccessPopup";
 
 const contactSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
@@ -43,6 +45,12 @@ const Contact = () => {
   const [honeypot, setHoneypot] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastSubmitTime, setLastSubmitTime] = useState<number>(0);
+  const [successPopup, setSuccessPopup] = useState<{ open: boolean; name: string; serviceValue: string; serviceLabel: string }>({
+    open: false,
+    name: "",
+    serviceValue: "",
+    serviceLabel: "",
+  });
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -128,77 +136,55 @@ const Contact = () => {
       message: formData.message.trim(),
     };
 
-    // Secure submission: browser -> self-hosted Supabase Edge Function only.
-    // No direct table insert and no Cloud fallback. Success is shown only after
-    // the Edge Function confirms the inquiry was accepted.
+    // Submission: save lead directly to Supabase (independent of n8n/Resend).
+    // This ensures lead capture always works even when notification services fail.
     try {
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 20000);
-
-      let res: Response;
-      try {
-        res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-inquiry`, {
-          method: "POST",
-          headers: {
-            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            honeypot,
-            ...leadData,
-            source: "contact",
-            page_url: window.location.href,
-          }),
-          signal: controller.signal,
+      // Honeypot: silently accept without storing.
+      if (honeypot) {
+        setLastSubmitTime(Date.now());
+        setSuccessPopup({
+          open: true,
+          name: leadData.name,
+          serviceValue: leadData.service || "",
+          serviceLabel: content.serviceOptions.find((o) => o.value === leadData.service)?.label || leadData.service || "General Enquiry",
         });
-      } finally {
-        window.clearTimeout(timeout);
+        setFormData({ name: "", email: "", phone: "", company: "", service: "", message: "" });
+        setIsSubmitting(false);
+        return;
       }
 
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
-        setLastSubmitTime(Date.now());
+      const { error: insertError } = await supabase.from("leads").insert({
+        name: leadData.name,
+        email: leadData.email,
+        phone: leadData.phone,
+        company: leadData.company,
+        service: leadData.service,
+        message: leadData.message,
+        status: "new",
+      });
+
+      if (insertError) {
+        console.error("Lead insert failed:", insertError.message, insertError.details, insertError.hint);
         toast({
-          title: "Message Sent!",
-          description: "We'll get back to you within 24 hours.",
-        });
-        setFormData({
-          name: "",
-          email: "",
-          phone: "",
-          company: "",
-          service: "",
-          message: "",
+          title: "Message not sent",
+          description: "Could not save your message right now. Please try again in a moment.",
+          variant: "destructive",
         });
       } else {
-        const code: string | undefined = data?.error?.code;
-        if (res.status === 429 || code === "rate_limited") {
-          toast({
-            title: "Please wait",
-            description: "Too many submissions were attempted. Please wait a bit and try again.",
-            variant: "destructive",
-          });
-        } else if (res.status === 400 || res.status === 422 || code === "invalid_request" || code === "invalid_json") {
-          toast({
-            title: "Could not send message",
-            description: data?.error?.message || "Please check your details and try again.",
-            variant: "destructive",
-          });
-        } else {
-          toast({
-            title: "Message not sent",
-            description: "The server could not accept your message right now. Please try again in a moment.",
-            variant: "destructive",
-          });
-        }
+        setLastSubmitTime(Date.now());
+        setSuccessPopup({
+          open: true,
+          name: leadData.name,
+          serviceValue: leadData.service || "",
+          serviceLabel: content.serviceOptions.find((o) => o.value === leadData.service)?.label || leadData.service || "General Enquiry",
+        });
+        setFormData({ name: "", email: "", phone: "", company: "", service: "", message: "" });
       }
     } catch (err) {
-      const aborted = err instanceof DOMException && err.name === "AbortError";
+      console.error("Lead submit error:", err);
       toast({
-        title: aborted ? "Request timed out" : "Network error",
-        description: aborted
-          ? "The request took too long. Please check your connection and try again."
-          : "Could not reach the server. Please check your connection and try again.",
+        title: "Message not sent",
+        description: "Could not save your message right now. Please try again in a moment.",
         variant: "destructive",
       });
     }
@@ -409,6 +395,18 @@ const Contact = () => {
           </div>
         </div>
       </section>
+
+      <LeadSuccessPopup
+        open={successPopup.open}
+        name={successPopup.name}
+        serviceValue={successPopup.serviceValue}
+        serviceLabel={successPopup.serviceLabel}
+        onClose={() => setSuccessPopup((p) => ({ ...p, open: false }))}
+        onBackToWebsite={() => {
+          setSuccessPopup((p) => ({ ...p, open: false }));
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
     </Layout>
   );
 };
